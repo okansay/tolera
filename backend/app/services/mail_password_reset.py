@@ -30,7 +30,7 @@ def send_password_reset_email(to_email: str, first_name: str, token: str) -> boo
     html = f"""
         <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1F2433">
           <div style="background:#0B5FFF;color:#fff;padding:20px 24px;border-radius:16px 16px 0 0">
-            <h1 style="margin:0;font-size:22px">Tolera</h1>
+            <h1 style="margin:0;font-size:22px">AiTakip</h1>
           </div>
           <div style="background:#FAF8F5;padding:24px;border-radius:0 0 16px 16px;border:1px solid #EAEAEF;border-top:0">
             <p>Merhaba {first_name},</p>
@@ -65,16 +65,16 @@ def send_password_reset_email(to_email: str, first_name: str, token: str) -> boo
         f"{reset_url}\n\n"
         f"Bu talebi sen yapmadıysan bu maili görmezden gel — şifrenin "
         f"değişmesi için bağlantıya tıklaman gerek.\n\n"
-        f"Tolera"
+        f"AiTakip"
     )
     try:
         resend.Emails.send({
             # Display name in the From line drops spam score noticeably and
             # gives the inbox a recognisable sender, not a bare address.
-            "from": f"Tolera <{settings.resend_from_email}>",
+            "from": f"AiTakip <{settings.resend_from_email}>",
             "to": [to_email],
             "reply_to": settings.resend_from_email,
-            "subject": "Tolera — Şifre sıfırlama bağlantısı",
+            "subject": "AiTakip — Şifre sıfırlama bağlantısı",
             "html": html,
             "text": text,
             "headers": {

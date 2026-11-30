@@ -69,37 +69,37 @@ def send_doctor_report(
     html_body = f"""
 <div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2433;line-height:1.5;max-width:560px">
   <p>{hi}</p>
-  <p><b>{p}</b> için Tolera uygulamasında tutulan alerjen immünoterapisi takip raporu ektedir (PDF).</p>
+  <p><b>{p}</b> için AiTakip uygulamasında tutulan alerjen immünoterapisi takip raporu ektedir (PDF).</p>
   <table style="font-size:13px;border-collapse:collapse;margin:8px 0">
     <tr><td style="color:#7a7f8e;padding:2px 12px 2px 0">Dönem</td><td>{period}</td></tr>
     <tr><td style="color:#7a7f8e;padding:2px 12px 2px 0">İçerik</td><td>{html.escape(sec)}</td></tr>
   </table>
   {note_html}
   {reply_line}
-  <p>İyi çalışmalar,<br>Tolera</p>
+  <p>İyi çalışmalar,<br>AiTakip</p>
   <hr style="border:0;border-top:1px solid #e6e8ec">
-  <small style="color:#7a7f8e">Bu e-posta, hasta/ailesinin isteğiyle Tolera uygulamasından gönderilmiştir.
+  <small style="color:#7a7f8e">Bu e-posta, hasta/ailesinin isteğiyle AiTakip uygulamasından gönderilmiştir.
   Rapordaki veriler aile tarafından girilmiştir; klinik değerlendirmenin yerini tutmaz.</small>
 </div>"""
 
     text_body = (
         f"{hi_txt}\n\n"
-        f"{patient_name} için Tolera uygulamasında tutulan alerjen immünoterapisi takip raporu ektedir (PDF).\n"
+        f"{patient_name} için AiTakip uygulamasında tutulan alerjen immünoterapisi takip raporu ektedir (PDF).\n"
         f"Dönem: {period}\nİçerik: {sec}\n"
         + (f"\nAilenin notu:\n{note}\n" if note else "")
         + (f"\nYanıtlamak için bu e-postayı yanıtlayabilirsiniz ({reply_to}).\n" if reply_to else "")
-        + "\nİyi çalışmalar,\nTolera\n\n"
-        "Bu e-posta, hasta/ailesinin isteğiyle Tolera uygulamasından gönderilmiştir.\n"
+        + "\nİyi çalışmalar,\nAiTakip\n\n"
+        "Bu e-posta, hasta/ailesinin isteğiyle AiTakip uygulamasından gönderilmiştir.\n"
     )
 
     payload: dict = {
-        "from": f"Tolera <{settings.resend_from_email}>",
+        "from": f"AiTakip <{settings.resend_from_email}>",
         "to": [to_email],
         "subject": f"AİT takip raporu — {patient_name} ({period})",
         "html": html_body,
         "text": text_body,
         "attachments": [{
-            "filename": f"Tolera_rapor_{_safe_filename(patient_name)}_{date_to:%Y%m%d}.pdf",
+            "filename": f"AiTakip_rapor_{_safe_filename(patient_name)}_{date_to:%Y%m%d}.pdf",
             "content": base64.b64encode(pdf_bytes).decode("ascii"),
         }],
     }

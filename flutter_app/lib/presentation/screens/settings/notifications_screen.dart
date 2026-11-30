@@ -123,7 +123,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         const SizedBox(height: 16),
                         Text(
                           'Bildirimleri tamamen kapatmak için cihazının '
-                          'Ayarlar > Uygulamalar > Tolera menüsünden de '
+                          'Ayarlar > Uygulamalar > AiTakip menüsünden de '
                           'iznini kaldırabilirsin.',
                           style: AppTextStyles.small,
                         ),

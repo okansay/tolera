@@ -17,7 +17,7 @@ class ToleraApp extends ConsumerWidget {
     // audit every screen and read theme-aware colors, we force light
     // so the app always looks the way it was designed.
     return MaterialApp.router(
-      title: 'Tolera',
+      title: 'AiTakip',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,

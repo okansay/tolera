@@ -145,7 +145,7 @@ async def preview_report(
     return Response(
         content=pdf,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'inline; filename="Tolera_rapor_{date_to:%Y%m%d}.pdf"'},
+        headers={"Content-Disposition": f'inline; filename="AiTakip_rapor_{date_to:%Y%m%d}.pdf"'},
     )
 
 

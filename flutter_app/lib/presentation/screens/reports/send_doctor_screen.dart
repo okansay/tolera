@@ -172,14 +172,14 @@ class _SendDoctorScreenState extends ConsumerState<SendDoctorScreen> {
           dateFrom: _from, dateTo: _to, include: _sections, share: true);
       final y = _to;
       final name =
-          'Tolera_rapor_${y.year}${y.month.toString().padLeft(2, '0')}${y.day.toString().padLeft(2, '0')}.pdf';
+          'AiTakip_rapor_${y.year}${y.month.toString().padLeft(2, '0')}${y.day.toString().padLeft(2, '0')}.pdf';
       if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
         files: [XFile.fromData(bytes, mimeType: 'application/pdf', name: name)],
         fileNameOverrides: [name],
-        subject: 'Tolera immünoterapi takip raporu',
-        text: 'Tolera immünoterapi takip raporu (${_fmt(_from)} – ${_fmt(_to)})',
+        subject: 'AiTakip immünoterapi takip raporu',
+        text: 'AiTakip immünoterapi takip raporu (${_fmt(_from)} – ${_fmt(_to)})',
         sharePositionOrigin:
             box == null ? null : box.localToGlobal(Offset.zero) & box.size,
       ));

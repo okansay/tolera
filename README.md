@@ -1,4 +1,4 @@
-# Tolera
+# AiTakip
 
 Alerjen immünoterapisi (aeroalerjen SCIT/SLIT ve venom immünoterapisi) alan hastaların
 doz, semptom-ilaç günlüğü (EAACI CSMS), yan etki (WAO), hayat kalitesi ve tedavi
@@ -22,7 +22,7 @@ VPS: tolera-agent.timer (2 dk) ────┴─► yeni commit? ─► ops/dep
 - Son dağıtımın durumu: https://ait.turkpediatri.com/_ops/status.json
 - Sunucuda tek seferlik bakım/teşhis komutu: `ops/tasks/NNNN-ad.sh` ekleyip push edin; çıktısı `/_ops/tasks/` altında yayımlanır (gizli bilgi yazdırmayın).
 
-Tolera, aynı sunucudaki diğer projelerden tamamen bağımsızdır: ayrı konteynerler
+AiTakip, aynı sunucudaki diğer projelerden tamamen bağımsızdır: ayrı konteynerler
 (`tolera_*`), ayrı veritabanı ve ağ, ayrı nginx sanal sunucusu.
 
 ## Yerel geliştirme

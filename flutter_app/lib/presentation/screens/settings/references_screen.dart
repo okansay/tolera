@@ -37,7 +37,7 @@ class ReferencesScreen extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 4, 4, 18),
                       child: Text(
-                        'Tolera, alerjen immünoterapisi takibinde uluslararası kılavuzlardan '
+                        'AiTakip, alerjen immünoterapisi takibinde uluslararası kılavuzlardan '
                         've Türkçe geçerliliği gösterilmiş ölçeklerden yararlanır. '
                         'Kaynağa gitmek için satıra dokunun.',
                         style: AppTextStyles.small.copyWith(color: AppColors.ink2),

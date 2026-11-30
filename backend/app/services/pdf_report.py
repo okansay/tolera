@@ -169,8 +169,8 @@ async def build_pdf_for_user(
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=1.8 * cm, rightMargin=1.8 * cm,
                             topMargin=1.6 * cm, bottomMargin=1.6 * cm,
-                            title="Tolera AİT Takip Raporu", author="Tolera")
-    s: list = [Paragraph("Tolera — Alerjen İmmünoterapisi Takip Raporu", title), Spacer(1, 6)]
+                            title="AiTakip AİT Takip Raporu", author="AiTakip")
+    s: list = [Paragraph("AiTakip — Alerjen İmmünoterapisi Takip Raporu", title), Spacer(1, 6)]
     s.append(Paragraph(f"<b>Hasta:</b> {_esc(name)}"
                        + (f" · <b>Doğum tarihi:</b> {profile.birth_date:%d.%m.%Y}" if profile else ""),
                        body))
@@ -424,7 +424,7 @@ async def build_pdf_for_user(
             s.append(_table(rows, font, [8 * cm, 4 * cm, 5 * cm]))
 
     s.append(Spacer(1, 10))
-    s.append(Paragraph("Bu rapor Tolera uygulamasında hasta tarafından oluşturulmuştur "
+    s.append(Paragraph("Bu rapor AiTakip uygulamasında hasta tarafından oluşturulmuştur "
                        "(ait.turkpediatri.com). Tanı ve tedavi kararı yerine geçmez.", small))
     doc.build(s)
     return buf.getvalue()

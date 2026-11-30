@@ -71,7 +71,7 @@ class SettingsScreen extends ConsumerWidget {
                               if (!context.mounted) return;
                               showLicensePage(
                                 context: context,
-                                applicationName: 'Tolera',
+                                applicationName: 'AiTakip',
                                 applicationVersion: info.version,
                               );
                             },

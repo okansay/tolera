@@ -23,7 +23,7 @@ Günlükten hesaplanan skorlar (TNSS, TOSS, dSS, dMS, CSMS, VAS, iyi gün) `ait_
 Lisanslı ya da Türkçe geçerlilik çalışması yapılmış ölçeklerin madde METİNLERİ koda
 gömülmez: geçerli Türkçe form, lisans/izin alındıktan sonra yönetim panelinden
 `instrument_texts` tablosuna yüklenir. Metni yüklenmemiş ölçek "henüz etkin değil" görünür.
-Kodda metni olan ölçekler yalnızca Tolera'nın kendi kısa ölçekleri ile GINA semptom kontrolü
+Kodda metni olan ölçekler yalnızca AiTakip'in kendi kısa ölçekleri ile GINA semptom kontrolü
 ölçütlerinin (dört klinik soru; kendi Türkçe ifademizle) uygulamasıdır.
 """
 from __future__ import annotations
@@ -157,7 +157,7 @@ CATALOG: dict[str, Instrument] = {
         short_name="GINA kontrol", version="GINA-4", allergen_groups=("aero",),
         age_min=6, age_max=120, respondent="self", n_items=4, scale_min=0, scale_max=1,
         recall="son 4 hafta", scoring="gina", higher_is_better=False, license="free",
-        license_holder="GINA ölçütleri (kaynak gösterilerek; Türkçe ifade Tolera)",
+        license_holder="GINA ölçütleri (kaynak gösterilerek; Türkçe ifade AiTakip)",
         reference="Global Initiative for Asthma. Global Strategy for Asthma Management and Prevention (güncel rapor), Kutu 2-2",
         interval_days=90, condition="asthma", domain="asthma", eaaci_source=_EAACI_ASTHMA,
         builtin_text=True, fallback_for=("act", "cact"),
@@ -229,7 +229,7 @@ CATALOG: dict[str, Instrument] = {
         short_name="Acil hazırlık", version="1", allergen_groups=("venom",), age_min=6,
         age_max=120, respondent="self", n_items=5, scale_min=0, scale_max=1,
         recall="son 1 ay", scoring="sum", higher_is_better=True, license="free",
-        license_holder="Tolera",
+        license_holder="AiTakip",
         reference="EAACI 2018 venom kılavuzu ve EAACI anafilaksi kılavuzundaki acil durum seti önerilerine dayalı kontrol listesi",
         interval_days=180, domain="venom", eaaci_source=_EAACI_VIT, builtin_text=True,
         cutoffs={"max": 5},
@@ -273,7 +273,7 @@ CATALOG: dict[str, Instrument] = {
         code="slit_adherence", name="SLIT ilaç uyumu (son 7 gün)", short_name="SLIT uyumu",
         version="1", allergen_groups=("aero",), age_min=0, age_max=120, respondent="self",
         n_items=2, scale_min=0, scale_max=4, recall="son 7 gün", scoring="adherence",
-        higher_is_better=True, license="free", license_holder="Tolera",
+        higher_is_better=True, license="free", license_holder="AiTakip",
         reference="Öz bildirimli kaçırılan doz sayısı; SLIT'te uyumsuzluk sık ve tedavi başarısını etkiler (Kiel MA ve ark. JACI 2013;132:353-60)",
         first_offset_days=7, interval_days=7, condition="slit", domain="satisfaction",
         eaaci_source="EAACI AİT kılavuzları (uyumun izlenmesi önerisi)", builtin_text=True,
@@ -294,7 +294,7 @@ CATALOG: dict[str, Instrument] = {
         short_name="Genel fayda", version="1", allergen_groups=("aero", "venom"),
         age_min=6, age_max=120, respondent="self", n_items=2, scale_min=0, scale_max=10,
         recall="tedavi başından bu yana", scoring="ait_global", higher_is_better=True,
-        license="free", license_holder="Tolera",
+        license="free", license_holder="AiTakip",
         reference="Sayısal derecelendirme (NRS); EAACI 2014 alan vii (global değerlendirme)",
         first_offset_days=90, interval_days=180, domain="satisfaction", eaaci_source=_EAACI_ARC,
         builtin_text=True,

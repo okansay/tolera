@@ -25,7 +25,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
 
     <application
-        android:label="Tolera"
+        android:label="AiTakip"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity

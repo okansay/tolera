@@ -232,7 +232,7 @@ class _AlarmPermBannerState extends State<_AlarmPermBanner> with WidgetsBindingO
         : !_full
             ? 'Tam ekran alarm için "Tam ekran bildirimler" izni kapalı. Kapalıyken alarm yalnızca bildirim olarak gelir.'
             : 'Pil tasarrufu ekran kapalıyken alarmı engelleyebilir. Açılan pencerede "İzin ver"e dokunun. '
-                'Samsung\'da ayrıca: Ayarlar › Pil › Arka plan kullanım sınırları › "Uyku modundaki uygulamalar" listesinde Tolera olmasın.';
+                'Samsung\'da ayrıca: Ayarlar › Pil › Arka plan kullanım sınırları › "Uyku modundaki uygulamalar" listesinde AiTakip olmasın.';
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),

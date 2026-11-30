@@ -43,7 +43,7 @@ def send_account_deletion_confirmation(to_email: str, reason: str | None) -> boo
     html = f"""
         <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1F2433">
           <div style="background:#0B5FFF;color:#fff;padding:20px 24px;border-radius:16px 16px 0 0">
-            <h1 style="margin:0;font-size:22px">Tolera</h1>
+            <h1 style="margin:0;font-size:22px">AiTakip</h1>
           </div>
           <div style="background:#FAF8F5;padding:24px;border-radius:0 0 16px 16px;border:1px solid #EAEAEF;border-top:0">
             <p>Merhaba,</p>
@@ -67,10 +67,10 @@ def send_account_deletion_confirmation(to_email: str, reason: str | None) -> boo
     )
     try:
         resend.Emails.send({
-            "from": f"Tolera <{settings.resend_from_email}>",
+            "from": f"AiTakip <{settings.resend_from_email}>",
             "to": [to_email],
             "reply_to": settings.resend_from_email,
-            "subject": "Tolera — Hesap silme talebin alındı",
+            "subject": "AiTakip — Hesap silme talebin alındı",
             "html": html,
             "text": text,
         })
@@ -123,9 +123,9 @@ def send_account_deletion_admin_notice(
     )
     try:
         resend.Emails.send({
-            "from": f"Tolera deletion <{settings.resend_from_email}>",
+            "from": f"AiTakip deletion <{settings.resend_from_email}>",
             "to": [settings.resend_from_email],  # admin inbox
-            "subject": f"[Tolera] Hesap silme talebi — {user_email}",
+            "subject": f"[AiTakip] Hesap silme talebi — {user_email}",
             "html": html,
             "text": text,
         })

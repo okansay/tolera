@@ -167,7 +167,7 @@ class _DashboardBody extends ConsumerWidget {
     return SafeArea(
       child: Column(
         children: [
-          // Brand strip — keeps Tolera visible on the main screen.
+          // Brand strip — keeps AiTakip visible on the main screen.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Row(

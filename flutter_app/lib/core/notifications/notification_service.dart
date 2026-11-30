@@ -49,7 +49,7 @@ class NotificationService {
 
   static const _androidChannel = AndroidNotificationChannel(
     'tolera_default',
-    'Tolera bildirimleri',
+    'AiTakip bildirimleri',
     description: 'Doz, günlük kayıt ve ilaç hatırlatmaları.',
     importance: Importance.high,
     enableVibration: true,
@@ -223,12 +223,12 @@ class NotificationService {
     try {
       await _local.show(
         99001,
-        'Tolera çalışıyor 👋',
+        'AiTakip çalışıyor 👋',
         'Bildirim sistemi tamam. İlaç saatlerinde benzer bir uyarı alacaksın.',
         const NotificationDetails(
           android: AndroidNotificationDetails(
             'tolera_default',
-            'Tolera bildirimleri',
+            'AiTakip bildirimleri',
             channelDescription:
                 'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high,
@@ -766,7 +766,7 @@ class NotificationService {
         const NotificationDetails(
           android: AndroidNotificationDetails(
             'tolera_default',
-            'Tolera bildirimleri',
+            'AiTakip bildirimleri',
             channelDescription:
                 'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high,
@@ -976,7 +976,7 @@ class NotificationService {
         id, title, body, at,
         const NotificationDetails(
           android: AndroidNotificationDetails(
-            'tolera_default', 'Tolera bildirimleri',
+            'tolera_default', 'AiTakip bildirimleri',
             channelDescription: 'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high, priority: Priority.high,
             icon: '@mipmap/ic_launcher', category: AndroidNotificationCategory.reminder,
@@ -1005,7 +1005,7 @@ class NotificationService {
   static const int _exerciseDays = 14;
   static const String defaultExerciseTime = '09:00';
 
-  // "exercise" adı geriye dönük uyumluluk için korunur; Tolera'da dil altı
+  // "exercise" adı geriye dönük uyumluluk için korunur; AiTakip'te dil altı
   // (SLIT) günlük doz hatırlatmasıdır.
   static const _exerciseMessages = <(String, String)>[
     ('Dil altı doz zamanı 💧', 'Bugünkü immünoterapi dozunu alıp uygulamada işaretle.'),
@@ -1074,7 +1074,7 @@ class NotificationService {
           const NotificationDetails(
             android: AndroidNotificationDetails(
               'tolera_default',
-              'Tolera bildirimleri',
+              'AiTakip bildirimleri',
               channelDescription:
                   'Doz, günlük kayıt ve ilaç hatırlatmaları.',
               importance: Importance.high,
@@ -1120,7 +1120,7 @@ class NotificationService {
         const NotificationDetails(
           android: AndroidNotificationDetails(
             'tolera_default',
-            'Tolera bildirimleri',
+            'AiTakip bildirimleri',
             channelDescription:
                 'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high,
@@ -1175,7 +1175,7 @@ class NotificationService {
         const NotificationDetails(
           android: AndroidNotificationDetails(
             'tolera_default',
-            'Tolera bildirimleri',
+            'AiTakip bildirimleri',
             channelDescription:
                 'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high,
@@ -1279,7 +1279,7 @@ class NotificationService {
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'tolera_default',
-          'Tolera bildirimleri',
+          'AiTakip bildirimleri',
           channelDescription:
               'Doz, günlük kayıt ve ilaç hatırlatmaları.',
           importance: Importance.high,

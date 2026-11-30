@@ -186,7 +186,7 @@ const educationTopics = <EduTopic>[
         'Hapşırma nöbeti, burun tıkanıklığı ile birlikte boğazda sıkışma, ses kısıklığı',
         'Öksürük, hışıltı, nefes darlığı, göğüste sıkışma',
         'Karın ağrısı, kusma, ishal; baş dönmesi, bayılma hissi',
-        'Bu belirtilerde Tolera\'daki "Yan etki bildir" ekranı derecelendirme ve yönlendirme yapar; ağır belirtide önce adrenalin ve 112.',
+        'Bu belirtilerde AiTakip\'teki "Yan etki bildir" ekranı derecelendirme ve yönlendirme yapar; ağır belirtide önce adrenalin ve 112.',
       ]),
     ],
   ),
@@ -248,7 +248,7 @@ const educationTopics = <EduTopic>[
       EduSection('Bakım', [
         'Oda sıcaklığında, güneşten uzak sakla; buzdolabına koyma, arabada bırakma.',
         'Penceresinden kontrol et: sıvı berrak olmalı; renk değişmişse yenile.',
-        'Son kullanma tarihini Tolera\'ya gir; yaklaşınca hatırlatılır.',
+        'Son kullanma tarihini AiTakip\'e gir; yaklaşınca hatırlatılır.',
         'Eğitim kalemiyle düzenli pratik yap.',
       ]),
     ],
@@ -310,7 +310,7 @@ const educationTopics = <EduTopic>[
       ]),
       EduSection('Her ikisinde', [
         'Kortizonlu inhalerden sonra ağzını çalkala, suyu tükür.',
-        'Sayaçtan kalan dozu takip et; Tolera stok hatırlatması yapabilir.',
+        'Sayaçtan kalan dozu takip et; AiTakip stok hatırlatması yapabilir.',
       ]),
     ],
   ),

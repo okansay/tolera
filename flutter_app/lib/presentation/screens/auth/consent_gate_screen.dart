@@ -93,7 +93,7 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                       doc: disclaimerDoc,
                       accepted: _disclaimer,
                       onChanged: (v) => setState(() => _disclaimer = v),
-                      label: 'Tolera\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini kabul ediyorum.',
+                      label: 'AiTakip\'in tıbbi tedavinin ve hekim önerisinin yerine geçmediğini kabul ediyorum.',
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),

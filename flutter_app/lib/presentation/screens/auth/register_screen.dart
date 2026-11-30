@@ -416,7 +416,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         Text('Özet aşağıda; onaylamak için tam metni açıp okuyun.', style: AppTextStyles.small.copyWith(color: AppColors.ink3)),
         const SizedBox(height: 24),
         item(Icons.medical_services_outlined, 'Tedavinin yerine geçmez',
-            'Tolera bir takip ve hatırlatma aracıdır; tanı koymaz, tedavi önermez. '
+            'AiTakip bir takip ve hatırlatma aracıdır; tanı koymaz, tedavi önermez. '
             'Doz, doz atlama ve ilaç kararlarını hekiminizle birlikte verin.'),
         item(Icons.medication_outlined, 'İlaçlarınızı kendiniz değiştirmeyin',
             'Uygulamadaki uyarılar ve hatırlatmalar hekiminizin önerisinin yerine geçmez. '
@@ -432,7 +432,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           doc: disclaimerDoc,
           accepted: _disclaimerAccepted,
           onChanged: (v) => setState(() => _disclaimerAccepted = v),
-          label: 'Tolera\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini kabul ediyorum. *',
+          label: 'AiTakip\'in tıbbi tedavinin ve hekim önerisinin yerine geçmediğini kabul ediyorum. *',
         ),
       ],
     );

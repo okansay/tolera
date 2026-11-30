@@ -34,7 +34,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
-    description="Tolera — Alerjen immünoterapisi takip API",
+    description="AiTakip — Alerjen immünoterapisi takip API",
     lifespan=lifespan,
 )
 

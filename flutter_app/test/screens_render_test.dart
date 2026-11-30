@@ -197,7 +197,7 @@ List<Override> _overrides() => [
               }),
           ]),
       educationVideosProvider.overrideWith((ref) async => {
-            'autoinjector': {'url': 'https://example.org/v', 'title': 'Otoenjektör kullanımı (2 dk)', 'source': 'Tolera'},
+            'autoinjector': {'url': 'https://example.org/v', 'title': 'Otoenjektör kullanımı (2 dk)', 'source': 'AiTakip'},
           }),
       instrumentProvider.overrideWith((ref, code) async => Instrument({
             'code': 'gina_control', 'name': 'GINA astım semptom kontrolü', 'short_name': 'GINA kontrol', 'n_items': 4,

@@ -4,7 +4,7 @@
 /// sürümü onayladığını saklar (profiles.consent_version).
 library;
 
-const consentVersion = '2026-11-30';
+const consentVersion = '2026-11-30b';
 
 class ConsentSection {
   const ConsentSection(this.title, this.paragraphs);
@@ -25,11 +25,11 @@ const kvkkDoc = ConsentDoc(
   sections: [
     ConsentSection(null, [
       'Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) madde 10 uyarınca, '
-          'Tolera uygulamasını kullanırken kişisel verilerinizin nasıl işlendiğini açıklar. '
+          'AiTakip uygulamasını kullanırken kişisel verilerinizin nasıl işlendiğini açıklar. '
           'Sürüm: $consentVersion.',
     ]),
     ConsentSection('1. Veri sorumlusu', [
-      'Tolera Geliştirme Ekibi (ait.turkpediatri.com). Başvuru ve sorularınız için: okandolu@gmail.com. '
+      'AiTakip Geliştirme Ekibi (ait.turkpediatri.com). Başvuru ve sorularınız için: okandolu@gmail.com. '
           'Bu metnin aynısı ait.turkpediatri.com/privacy.html adresinde de yayımlanmaktadır.',
     ]),
     ConsentSection('2. İşlenen kişisel veriler', [
@@ -114,8 +114,8 @@ const disclaimerDoc = ConsentDoc(
   title: 'Tıbbi Bilgilendirme',
   acceptLabel: 'Okudum, kabul ediyorum',
   sections: [
-    ConsentSection('Tolera tedavinin yerine geçmez', [
-      'Tolera bir takip ve hatırlatma aracıdır. Tanı koymaz, tedavi önermez ve hekim muayenesinin '
+    ConsentSection('AiTakip tedavinin yerine geçmez', [
+      'AiTakip bir takip ve hatırlatma aracıdır. Tanı koymaz, tedavi önermez ve hekim muayenesinin '
           'yerine geçmez. İmmünoterapi dozu, doz atlama/erteleme ve ilaç kararlarını hekiminizle birlikte verin.',
     ]),
     ConsentSection('İlaçlarınızı kendiniz değiştirmeyin', [
@@ -141,7 +141,7 @@ const disclaimerDoc = ConsentDoc(
           'güncel ve doğru tutmak sizin sorumluluğunuzdadır.',
     ]),
     ConsentSection('Kabul', [
-      'Bu metni okudum ve anladım. Tolera\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini '
+      'Bu metni okudum ve anladım. AiTakip\'in tıbbi tedavinin ve hekim önerisinin yerine geçmediğini '
           'kabul ediyorum.',
     ]),
   ],

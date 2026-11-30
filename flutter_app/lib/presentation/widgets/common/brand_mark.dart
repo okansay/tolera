@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Tolera marka işareti — uygulama ikonuyla aynı kalkan görseli.
+/// AiTakip marka işareti — uygulama ikonuyla aynı kalkan görseli.
 ///
 /// Açılış, karşılama ve ana ekranda kullanılır; launcher ikonuyla birebir
 /// aynı görünmesi için ikon setinden üretilen raster kullanılır
@@ -57,12 +57,14 @@ class BrandMark extends StatelessWidget {
 }
 
 
-/// "Tolera" yazısı — ikonun turkuaz paletiyle uyumlu.
+/// "AiTakip" yazısı — ikonun turkuaz paletiyle uyumlu.
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.size = 20});
 
   static const deep = Color(0xFF0F766E);
   static const aqua = Color(0xFF14B8A6);
+  /// Logodaki arı/çiçek kehribarı (açık zeminde okunur koyu tonu)
+  static const amber = Color(0xFFE39B0B);
 
   final double size;
 
@@ -77,8 +79,10 @@ class BrandWordmark extends StatelessWidget {
     );
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: 'Tole', style: base.copyWith(color: deep)),
-        TextSpan(text: 'ra', style: base.copyWith(color: aqua)),
+        // AİT + Takip ortak "T" harfini paylaşır: büyük ve kehribar renkte
+        TextSpan(text: 'Ai', style: base.copyWith(color: deep)),
+        TextSpan(text: 'T', style: base.copyWith(color: amber, fontSize: size * 1.38, letterSpacing: 0)),
+        TextSpan(text: 'akip', style: base.copyWith(color: deep)),
       ]),
     );
   }

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D3F5EE"/><stop offset="1" stop-color="#93E0D2"/></linearGradient></defs><rect width="1024" height="1024"  fill="url(#bg)"/><g transform="translate(41.0 41.0) scale(0.92)">
+  <defs>
+    <clipPath id="beeBody"><circle cx="770" cy="790" r="160"/></clipPath>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0D4F4A" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <!-- kedi başı -->
+  <g filter="url(#soft)">
+    <g fill="#FFF8EE" stroke="#FFF8EE" stroke-width="70" stroke-linejoin="round">
+      <path d="M188,470 Q150,260 232,142 Q345,190 452,300 Z"/>
+      <path d="M772,470 Q810,260 728,142 Q615,190 508,300 Z"/>
+    </g>
+    <ellipse cx="480" cy="585" rx="365" ry="318" fill="#FFF8EE"/>
+  </g>
+  <g fill="#F6AE9F" stroke="#F6AE9F" stroke-width="26" stroke-linejoin="round">
+    <path d="M238,392 Q222,272 258,206 Q322,240 378,302 Z"/>
+    <path d="M722,392 Q738,272 702,206 Q638,240 582,302 Z"/>
+  </g>
+  <g fill="#F5B83D"><circle cx="848.8" cy="252.0" r="34.7"/><circle cx="831.6" cy="293.6" r="34.7"/><circle cx="790.0" cy="310.8" r="34.7"/><circle cx="748.4" cy="293.6" r="34.7"/><circle cx="731.2" cy="252.0" r="34.7"/><circle cx="748.4" cy="210.4" r="34.7"/><circle cx="790.0" cy="193.2" r="34.7"/><circle cx="831.6" cy="210.4" r="34.7"/><circle cx="790" cy="252" r="64.4"/></g><circle cx="790" cy="252" r="25.2" fill="#FFD36E"/>
+  <!-- yüz -->
+  <ellipse cx="236" cy="690" rx="72" ry="48" fill="#F7A493" opacity="0.9"/>
+  <ellipse cx="724" cy="690" rx="72" ry="48" fill="#F7A493" opacity="0.9"/>
+  <ellipse cx="342" cy="575" rx="62" ry="78" fill="#0D4F4A"/>
+  <ellipse cx="618" cy="575" rx="62" ry="78" fill="#0D4F4A"/>
+  <circle cx="320" cy="540" r="21" fill="#fff"/><circle cx="596" cy="540" r="21" fill="#fff"/>
+  <circle cx="360" cy="606" r="9" fill="#fff" opacity="0.85"/><circle cx="636" cy="606" r="9" fill="#fff" opacity="0.85"/>
+  <path d="M448,640 Q480,628 512,640 Q503,664 480,682 Q457,664 448,640 Z" fill="#0D4F4A" stroke="#0D4F4A" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M414,702 Q446,748 480,704 Q514,748 546,702" fill="none" stroke="#0D4F4A" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- arı -->
+  <g filter="url(#soft)">
+    <ellipse cx="868" cy="640" rx="66" ry="92" transform="rotate(28 868 640)" fill="#FFFFFF" opacity="0.92"/>
+    <ellipse cx="930" cy="720" rx="62" ry="80" transform="rotate(62 930 720)" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="770" cy="790" r="160" fill="#F8C74B"/>
+  </g>
+  <g clip-path="url(#beeBody)" fill="#0F5E57">
+    <rect x="560" y="842" width="440" height="44" transform="rotate(-14 770 790)"/>
+    <rect x="560" y="918" width="440" height="44" transform="rotate(-14 770 790)"/>
+  </g>
+  <g fill="none" stroke="#0D4F4A" stroke-width="13" stroke-linecap="round">
+    <path d="M735,640 Q722,600 700,585"/>
+    <path d="M800,636 Q812,598 836,586"/>
+  </g>
+  <circle cx="696" cy="582" r="17" fill="#0D4F4A"/><circle cx="840" cy="583" r="17" fill="#0D4F4A"/>
+  <circle cx="726" cy="745" r="21" fill="#0D4F4A"/><circle cx="812" cy="742" r="21" fill="#0D4F4A"/>
+  <circle cx="719" cy="737" r="7" fill="#fff"/><circle cx="805" cy="734" r="7" fill="#fff"/>
+  <ellipse cx="698" cy="784" rx="20" ry="13" fill="#F7A493"/><ellipse cx="842" cy="780" rx="20" ry="13" fill="#F7A493"/>
+  <path d="M752,780 Q770,800 788,779" fill="none" stroke="#0D4F4A" stroke-width="9" stroke-linecap="round"/>
+</g></svg>

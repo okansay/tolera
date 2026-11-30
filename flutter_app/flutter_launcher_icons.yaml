@@ -2,11 +2,11 @@
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/icons/app_icon.png"   # 1024x1024 PNG — Tolera kalkan ikonu
+  image_path: "assets/icons/app_icon.png"   # 1024x1024 PNG — Tolera kedi + arı ikonu
   min_sdk_android: 24
   remove_alpha_ios: true
-  background_color_ios: "#14B8A6"
-  adaptive_icon_background: "#14B8A6"
+  background_color_ios: "#B4EBE1"
+  adaptive_icon_background: "#B4EBE1"
   adaptive_icon_foreground: "assets/icons/app_icon_foreground.png"
   web:
     generate: false

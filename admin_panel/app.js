@@ -224,6 +224,8 @@ function courseSummary(c) {
   const reasons = Object.entries(s.skip_reasons_30d || {}).map(([k, n]) => `${SKIP[k] || k} (${n})`).join(", ");
   const site = { left_arm: "Sol kol", right_arm: "Sağ kol" };
   const isScit = c.route_code === "scit";
+  const PR = { side_effect: "Yan etki", illness: "Hastalık/enfeksiyon", asthma_flare: "Astım kötüleşmesi", pregnancy: "Gebelik", surgery_dental: "Ameliyat/diş", vaccination: "Aşı", travel: "Seyahat", ran_out: "İlaç bitti", financial: "Ekonomik", access_time: "Ulaşım/zaman", no_benefit: "Fayda görmeme", child_refused: "Çocuk istemedi", family_refused: "Aile istemedi", doctor_decision: "Hekim kararı", other: "Diğer" };
+  const pauseTxt = (s.pauses || []).map((p) => `${fmtD(p.start_date)}–${p.end_date ? fmtD(p.end_date) : "<b>sürüyor</b>"} (${p.days} g): ${PR[p.reason] || p.reason}${p.decided_by === "doctor" ? ", hekim" : p.decided_by === "patient" ? ", hasta" : ""}${p.resume_note ? " · devam: " + esc(p.resume_note) : ""}`).join("<br>");
   const rows = isScit ? [
     ["Faz", c.phase], ["Başlangıç", fmtD(c.start)], ["İdame dozu / aralık", `${esc(c.maintenance_dose || "—")} / ${num(c.interval_days)} gün`],
     ["Son uygulama", `${fmtDT(s.last_dose_at)}${s.last_dose_amount ? " · " + esc(s.last_dose_amount) : ""}`],
@@ -233,6 +235,7 @@ function courseSummary(c) {
     ["Atlanan/ertelenen (30 g)", `${num(s.doses_missed_30d)}${reasons ? " · " + esc(reasons) : ""}`],
     ["Reaksiyonlar", `lokal ${num(rc.injection_local)} · büyük lokal ${num(rc.large_local)} · sistemik ${num(rc.systemic)}`],
     ["Son reaksiyon", lrTxt],
+    ["Ara verme", pauseTxt || "—"],
   ] : [
     ["Faz", c.phase], ["İlk doz", fmtD(s.first_dose_date || c.start)], ["Günlük doz", esc(c.maintenance_dose || "—")],
     ["Uygulama saati (olağan)", esc(s.usual_time || "—")], ["Son doz", fmtDT(s.last_dose_at)],
@@ -242,8 +245,9 @@ function courseSummary(c) {
     ["Atlama nedenleri", esc(reasons || "—")],
     ["Yan etkiler", `oral lokal ${num(rc.oral_local)} · GI ${num(rc.gi_local)} · sistemik ${num(rc.systemic)}`],
     ["Son reaksiyon", lrTxt],
+    ["Ara verme", pauseTxt || "—"],
   ];
-  return `<div class="card"><h2>${isScit ? "SCIT" : "SLIT"} — ${esc(c.product || c.route)} <span class="muted small">${esc(c.allergens.join(", "))}</span></h2>
+  return `<div class="card"><h2>${isScit ? "SCIT" : "SLIT"} — ${esc(c.product || c.route)}${s.active_pause ? ' <span class="pill warn">Ara verildi</span>' : ""} <span class="muted small">${esc(c.allergens.join(", "))}</span></h2>
     <div class="kv">${rows.map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join("")}</div></div>`;
 }
 

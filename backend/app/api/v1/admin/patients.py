@@ -275,7 +275,8 @@ async def patient_detail(
     SUMMARY_KEYS = ("adherence_30d", "adherence_90d", "last_dose_at", "last_dose_amount", "last_site",
                     "suggested_site", "doses_taken_30d", "doses_missed_30d", "days_unrecorded_30d",
                     "skip_reasons_30d", "usual_time", "on_time_pct", "late_injections_12m",
-                    "reaction_counts", "last_reaction", "next_dose_due", "first_dose_date", "days_on_treatment")
+                    "reaction_counts", "last_reaction", "next_dose_due", "first_dose_date", "days_on_treatment",
+                    "active_pause", "pauses", "paused_days_90d")
     by_day = {e.entry_date: e for e in m["diary"]}
     days = [d_from + timedelta(days=i) for i in range((d_to - d_from).days + 1)]
     return {

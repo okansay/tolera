@@ -77,6 +77,9 @@ final _ref = ReferenceData({
     {'code': 'forgot', 'label': 'Unuttum'}, {'code': 'travel', 'label': 'Seyahat / tatil'},
     {'code': 'child_refused', 'label': 'Çocuk istemedi'}, {'code': 'financial', 'label': 'Ekonomik neden'},
   ],
+  'pause_reasons': [
+    {'code': 'illness', 'label': 'Ateşli hastalık / enfeksiyon'}, {'code': 'travel', 'label': 'Seyahat / tatil'},
+  ],
   'local_size_classes': [
     {'code': 'none', 'label': 'Yok'}, {'code': 'lt_2_5', 'label': '< 2,5 cm'},
     {'code': '2_5_to_10', 'label': '2,5–10 cm'}, {'code': 'gt_10', 'label': '> 10 cm (büyük lokal)'},
@@ -100,6 +103,11 @@ final _courses = [
     'reaction_counts': {'oral_local': 3, 'gi_local': 1, 'systemic': 0, 'injection_local': 0, 'large_local': 0},
     'last_reaction': {'at': _now.subtract(const Duration(days: 9)).toIso8601String(), 'category': 'local_slit', 'wao_slit_grade': 1},
     'asthma_control': {'instrument': 'gina_control', 'at': _now.toIso8601String(), 'interpretation': 'Kısmen kontrollü', 'total': 1},
+    'active_pause': {'id': 'p1', 'start_date': _d(3), 'reason': 'illness', 'planned_end_date': null},
+    'pauses': [
+      {'id': 'p1', 'start_date': _d(3), 'end_date': null, 'reason': 'illness', 'decided_by': 'doctor', 'note': null, 'resume_note': null, 'days': 4},
+      {'id': 'p0', 'start_date': _d(90), 'end_date': _d(80), 'reason': 'travel', 'decided_by': 'patient', 'note': null, 'resume_note': 'aynı dozdan', 'days': 11},
+    ],
   }),
   AitCourse({
     'id': 'c2', 'allergen_group': 'venom', 'allergens': ['apis_mellifera'], 'route': 'scit',
@@ -260,6 +268,7 @@ void main() {
     'course_slit': () => const CourseDetailScreen(courseId: 'c1'),
     'reaction_scit': () => const ReactionScreen(courseId: 'c2'),
     'reaction_slit': () => const ReactionScreen(courseId: 'c1'),
+    'reaction_any': () => const ReactionScreen(),
     'clinical': () => const ClinicalScreen(),
     'measurements': () => const MeasurementsScreen(),
     'education': () => const EducationScreen(),

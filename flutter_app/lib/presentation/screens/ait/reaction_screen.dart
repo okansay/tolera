@@ -26,10 +26,10 @@ const _organLabels = {
 
 const _giLocal = {'gi_upset_local', 'nausea_local', 'abdominal_pain_local'};
 const _shortLocal = {
+  'injection_swelling': 'Kolda şişlik (ödem)',
+  'injection_redness': 'Kızarıklık (eritem)',
   'injection_itch': 'Kaşıntı',
-  'injection_redness': 'Eritem (kızarıklık)',
-  'injection_swelling': 'Ödem (şişlik)',
-  'injection_pain': 'Ağrı',
+  'injection_pain': 'Ağrı / hassasiyet',
 };
 
 /// Yan etki bildirimi. Sistemik belirti işaretlenirse ekranın üstünde acil
@@ -87,6 +87,21 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
       showSnack(context, 'En az bir belirti ya da lokal reaksiyon boyutu seçin.', error: true);
       return;
     }
+    final courses = ref.read(activeCoursesProvider).valueOrNull ?? const <AitCourse>[];
+    if (_courseId == null && courses.length > 1) {
+      final injSel = _symptoms.any((s) => s.startsWith('injection_')) || (_sizeClass != null && _sizeClass != 'none');
+      final oralSel = _symptoms.any((s) => !s.startsWith('injection_') && !_systemicCodes.contains(s));
+      final scit = courses.where((c) => c.isScit).toList();
+      final slit = courses.where((c) => !c.isScit).toList();
+      if (injSel && !oralSel && scit.length == 1) {
+        _courseId = scit.first.id;
+      } else if (oralSel && !injSel && slit.length == 1) {
+        _courseId = slit.first.id;
+      } else {
+        showSnack(context, 'Lütfen belirtinin hangi tedaviden sonra olduğunu seçin.', error: true);
+        return;
+      }
+    }
     setState(() => _saving = true);
     try {
       final r = await AitRepo.reportReaction({
@@ -125,13 +140,18 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
     }
   }
 
+  Set<String> get _systemicCodes =>
+      (ref.read(referenceProvider).valueOrNull?.systemic ?? const []).map((s) => s.code).toSet();
+
   @override
   Widget build(BuildContext context) {
     final courses = ref.watch(activeCoursesProvider).valueOrNull ?? const <AitCourse>[];
     final refData = ref.watch(referenceProvider);
     if (_courseId == null && courses.length == 1) _courseId = courses.first.id;
     final course = courses.where((c) => c.id == _courseId).firstOrNull;
-    final isScit = course?.isScit ?? false;
+    // Tedavi seçilmediyse (ya da hiç tedavi yoksa) iki yerel grup da gösterilir
+    final showScit = course == null || course.isScit;
+    final showSlit = course == null || !course.isScit;
     final systemicSelected = refData.valueOrNull?.systemic.any((s) => _symptoms.contains(s.code)) ?? false;
 
     return AitPage(
@@ -174,17 +194,16 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
           loading: () => const LoadingBox(),
           error: (e, _) => ErrorBox(e, onRetry: () => ref.invalidate(referenceProvider)),
           data: (r) {
-            final local = r.local.where((s) => isScit
-                ? s.code.startsWith('injection_')
-                : !s.code.startsWith('injection_') && !_giLocal.contains(s.code));
+            final inj = r.local.where((s) => s.code.startsWith('injection_'));
+            final oral = r.local.where((s) => !s.code.startsWith('injection_') && !_giLocal.contains(s.code));
             final gi = r.local.where((s) => _giLocal.contains(s.code));
             final byOrgan = <String, List<CodeLabel>>{};
             for (final s in r.systemic) {
               byOrgan.putIfAbsent(s.organ ?? 'other', () => []).add(s);
             }
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SectionLabel(isScit ? 'Lokal reaksiyon (enjeksiyon yerinde)' : 'Lokal oral reaksiyon (ağız içi / dil altı)'),
-              if (isScit) ...[
+              if (showScit) ...[
+                const SectionLabel('Lokal reaksiyon — kolda / enjeksiyon yerinde'),
                 Text('Boyut (en geniş çap)', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 ChoiceRow<String>(
@@ -195,15 +214,23 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
                 const SizedBox(height: 10),
                 Text('Belirtiler', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
+                MultiChoice(
+                  options: {for (final s in inj) s.code: _shortLocal[s.code] ?? s.label},
+                  selected: _symptoms,
+                  onChanged: (s) => setState(() => _symptoms
+                    ..clear()
+                    ..addAll(s)),
+                ),
               ],
-              MultiChoice(
-                options: {for (final s in local) s.code: _shortLocal[s.code] ?? s.label},
-                selected: _symptoms,
-                onChanged: (s) => setState(() => _symptoms
-                  ..clear()
-                  ..addAll(s)),
-              ),
-              if (!isScit) ...[
+              if (showSlit) ...[
+                const SectionLabel('Lokal oral reaksiyon — ağız içi / dil altı (SLIT)'),
+                MultiChoice(
+                  options: {for (final s in oral) s.code: s.label},
+                  selected: _symptoms,
+                  onChanged: (s) => setState(() => _symptoms
+                    ..clear()
+                    ..addAll(s)),
+                ),
                 const SectionLabel('Gastrointestinal (yalnızca mide-bağırsak, başka belirti yoksa)'),
                 MultiChoice(
                   options: {for (final s in gi) s.code: s.label},
@@ -232,7 +259,7 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
             ]);
           },
         ),
-        if (isScit && _sizeClass != null && _sizeClass != 'none') ...[
+        if (showScit && _sizeClass != null && _sizeClass != 'none') ...[
           const SizedBox(height: 10),
           AppTextField(label: 'Ölçebildiysen çap (cm, isteğe bağlı)', controller: _size, keyboardType: TextInputType.number),
         ],

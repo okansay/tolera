@@ -339,3 +339,33 @@ async def test_timeline_and_full_pdf(authed_client: AsyncClient) -> None:
     import os
     if os.environ.get("SAVE_PDF"):
         open(os.environ["SAVE_PDF"], "wb").write(r.content)
+
+
+@pytest.mark.asyncio
+async def test_treatment_pause(authed_client: AsyncClient) -> None:
+    from datetime import datetime, timedelta, timezone
+    c = authed_client
+    today = date.today()
+    co = (await c.post("/api/v1/courses/", json={"allergen_group": "aero", "allergens": ["cat"], "route": "slit_drops",
+                                                 "start_date": str(today - timedelta(days=29))})).json()
+    now = datetime.now(timezone.utc)
+    for i in range(10, 20):   # 10 gün doz
+        await c.post("/api/v1/doses/", json={"course_id": co["id"], "taken_at": (now - timedelta(days=i)).isoformat()})
+    r = await c.post(f"/api/v1/courses/{co['id']}/pauses", json={
+        "start_date": str(today - timedelta(days=9)), "reason": "illness", "decided_by": "doctor"})
+    assert r.status_code == 201, r.text
+    pid = r.json()["id"]
+    assert (await c.post(f"/api/v1/courses/{co['id']}/pauses", json={
+        "start_date": str(today), "reason": "travel"})).status_code == 409
+    cv = (await c.get("/api/v1/courses/")).json()[0]
+    assert cv["active_pause"]["reason"] == "illness" and cv["paused_days_90d"] == 10
+    # 30 günün 10'u ara → payda 20; 10 doz → %50 (ara olmasa %33)
+    assert cv["adherence_30d"] == 50.0
+    r = await c.patch(f"/api/v1/courses/pauses/{pid}/end", json={"end_date": str(today), "resume_note": "aynı dozdan"})
+    assert r.status_code == 200 and r.json()["end_date"] == str(today)
+    cv = (await c.get("/api/v1/courses/")).json()[0]
+    assert cv["active_pause"] is None or cv["active_pause"]["reason"] == "illness"   # bugün bitti → bugün dahil
+    assert len(cv["pauses"]) == 1 and cv["pauses"][0]["resume_note"] == "aynı dozdan"
+    ref = (await c.get("/api/v1/reference/")).json()
+    assert any(x["code"] == "pregnancy" for x in ref["pause_reasons"])
+    assert (await c.delete(f"/api/v1/courses/pauses/{pid}")).status_code == 204

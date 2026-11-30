@@ -13,6 +13,7 @@ from app.db.models.ait import (
     QuestionnaireResponse,
     ReminderLog,
     StingEvent,
+    TreatmentPause,
 )
 from app.db.models.password_reset_token import PasswordResetToken
 from app.db.models.push_token import PushToken
@@ -21,6 +22,7 @@ from app.db.models.admin import AdminAudit, AdminUser
 from app.db.models.research import Study, StudyCode
 
 __all__ = [
+    "TreatmentPause",
     "EducationVideo",
     "ClinicalMeasurement",
     "ReactionPhoto",

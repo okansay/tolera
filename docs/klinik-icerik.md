@@ -82,6 +82,15 @@ hekim önerisi, fayda görmediğini düşünme, tat/kullanım güçlüğü, diğ
 sık bildirilen nedenler; ör. Kiel MA ve ark. JACI 2013;132:353-60). Aynı neden listesi doz
 kaydında "almadım/ertelendi" seçildiğinde de sorulur.
 
+## Tedaviye ara verme
+
+Her tedavi için ara verme dönemi kaydedilir: başlangıç, planlanan ve gerçek devam tarihi, karar
+(hekim/hasta), neden (yan etki, ateşli hastalık/enfeksiyon, astım kötüleşmesi, gebelik,
+ameliyat/diş işlemi, aşı, seyahat, ilaç bitti/temin edilemedi, ekonomik, ulaşım/zaman, fayda
+görmeme, çocuk/aile istemedi, hekim kararı, diğer) ve devam dozu notu. Ara süresince doz
+hatırlatmaları durur; SLIT uyumu ve SCIT zamanında uygulama oranı ara günleri dışarıda bırakılarak
+hesaplanır. Ara dönemleri hekim panelinde ve PDF klinik özetinde görünür.
+
 ## Lokal reaksiyon kaydı
 
 SCIT/VIT'te boyut sınıfı (yok, <2,5 cm, 2,5–10 cm, >10 cm = büyük lokal reaksiyon), kaşıntı,

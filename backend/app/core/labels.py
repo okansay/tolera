@@ -62,3 +62,25 @@ LOCAL_SIZE_CLASSES: dict[str, str] = {
     "2_5_to_10": "2,5–10 cm",
     "gt_10": "> 10 cm (büyük lokal)",
 }
+
+
+# Tedaviye ara verme nedenleri. AİT'de ara verme/bırakma nedenleri literatürde en sık yan etki,
+# eşlik eden hastalık/astım kötüleşmesi, maliyet, ulaşım/zaman güçlüğü, fayda algısı ve gebelik
+# olarak bildirilir (ör. Vaswani R ve ark. Ann Allergy Asthma Immunol 2013; Kiel MA ve ark. 2013).
+PAUSE_REASONS: dict[str, str] = {
+    "side_effect": "Yan etki / reaksiyon",
+    "illness": "Ateşli hastalık / enfeksiyon",
+    "asthma_flare": "Astım kötüleşmesi",
+    "pregnancy": "Gebelik",
+    "surgery_dental": "Ameliyat / diş tedavisi / ağız içi işlem",
+    "vaccination": "Aşı uygulaması",
+    "travel": "Seyahat / tatil",
+    "ran_out": "İlaç bitti / temin edilemedi",
+    "financial": "Ekonomik neden",
+    "access_time": "Ulaşım / zaman sorunu",
+    "no_benefit": "Fayda görmediğini düşünme",
+    "child_refused": "Çocuk istemedi",
+    "family_refused": "Aile istemedi",
+    "doctor_decision": "Hekim kararı",
+    "other": "Diğer",
+}

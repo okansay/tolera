@@ -86,6 +86,11 @@ class AitCourse {
   Map<String, dynamic>? get lastReaction => (j['last_reaction'] as Map?)?.cast<String, dynamic>();
   Map<String, dynamic>? get asthmaControl => (j['asthma_control'] as Map?)?.cast<String, dynamic>();
   bool get isSlit => route.startsWith('slit');
+  Map<String, dynamic>? get activePause => (j['active_pause'] as Map?)?.cast<String, dynamic>();
+  bool get isPaused => activePause != null;
+  List<Map<String, dynamic>> get pauses =>
+      ((j['pauses'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+  int get pausedDays90d => j['paused_days_90d'] as int? ?? 0;
 
   String get title => productName?.isNotEmpty == true
       ? productName!
@@ -310,6 +315,7 @@ class ReferenceData {
             .map((m) => CodeLabel('${m['value']}', m['label'] as String))
             .toList(),
         skipReasons = _cl(j['skip_reasons'] ?? const []),
+        pauseReasons = _cl(j['pause_reasons'] ?? const []),
         localSizes = _cl(j['local_size_classes'] ?? const []),
         measurementKinds = ((j['measurement_kinds'] as List?) ?? const []).cast<Map>()
             .map((m) => CodeLabel(m['code'] as String, m['label'] as String, organ: m['unit'] as String?))
@@ -323,6 +329,9 @@ class ReferenceData {
   final List<CodeLabel> diarySymptoms;
   final List<CodeLabel> scale;
   final List<CodeLabel> skipReasons;
+  final List<CodeLabel> pauseReasons;
+
+  String pauseReasonLabel(String c) => pauseReasons.where((x) => x.code == c).map((x) => x.label).firstOrNull ?? c;
   final List<CodeLabel> localSizes;
   final List<CodeLabel> measurementKinds;
 

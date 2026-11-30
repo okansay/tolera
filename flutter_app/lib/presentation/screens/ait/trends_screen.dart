@@ -110,17 +110,29 @@ class TrendsScreen extends ConsumerWidget {
                   final since = DateTime.now().subtract(Duration(days: days));
                   final inRange = list.where((r) => r.occurredAt.isAfter(since)).toList();
                   final sys = inRange.where((r) => r.category == 'systemic').length;
+                  final loc = inRange.where((r) => r.category == 'local_scit' || r.category == 'local_slit').length;
+                  final big = inRange.where((r) => r.category == 'large_local').length;
+                  final rd = ref.watch(referenceProvider).valueOrNull;
+                  const sizes = {'none': '', 'lt_2_5': '<2,5 cm', '2_5_to_10': '2,5–10 cm', 'gt_10': '>10 cm'};
                   return AppCard(
                     child: inRange.isEmpty
                         ? Text('Bu dönemde yan etki kaydı yok.', style: AppTextStyles.small)
                         : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('${inRange.length} kayıt · $sys sistemik', style: AppTextStyles.bodyBold),
+                            Text('${inRange.length} kayıt · $loc lokal${big > 0 ? ' · $big büyük lokal' : ''} · $sys sistemik',
+                                style: AppTextStyles.bodyBold),
                             const SizedBox(height: 6),
                             for (final r in inRange.take(10))
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
-                                child: Text('${trDate(r.occurredAt)} · ${r.categoryLabel}${r.gradeLabel.isNotEmpty ? ' · ${r.gradeLabel}' : ''}',
-                                    style: AppTextStyles.small.copyWith(color: r.category == 'systemic' ? AppColors.red : AppColors.ink2)),
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text('${trDate(r.occurredAt)} · ${r.categoryLabel}${r.gradeLabel.isNotEmpty ? ' · ${r.gradeLabel}' : ''}'
+                                      '${(sizes[r.localSizeClass] ?? '').isNotEmpty ? ' · ${sizes[r.localSizeClass]}' : ''}',
+                                      style: AppTextStyles.small.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: r.category == 'systemic' ? AppColors.red : AppColors.ink2)),
+                                  if (r.symptoms.isNotEmpty && rd != null)
+                                    Text(r.symptoms.map(rd.symptomLabel).join(', '), style: AppTextStyles.caption),
+                                ]),
                               ),
                           ]),
                   );

@@ -165,6 +165,12 @@ class AitRepo {
     await _dio.post('${ApiConstants.reactions}$reactionId/photos', data: form);
   }
 
+  static Future<void> createPause(String courseId, Map<String, dynamic> body) =>
+      _dio.post('${ApiConstants.courses}$courseId/pauses', data: body);
+  static Future<void> endPause(String pauseId, Map<String, dynamic> body) =>
+      _dio.patch('${ApiConstants.courses}pauses/$pauseId/end', data: body);
+  static Future<void> deletePause(String pauseId) => _dio.delete('${ApiConstants.courses}pauses/$pauseId');
+
   static Future<QResponse> submitQuestionnaire(Map<String, dynamic> body) async {
     final r = await _dio.post(ApiConstants.qResponses, data: body);
     return QResponse((r.data as Map).cast<String, dynamic>());

@@ -120,8 +120,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       final list = next.valueOrNull;
       if (list == null) return;
       final act = list.where((c) => c.isActive);
+      final slit = act.where((c) => c.isSlit);
+      if (slit.isNotEmpty && slit.every((c) => c.isPaused)) {
+        NotificationService.cancelExerciseReminders();
+      } else if (slit.isNotEmpty) {
+        NotificationService.rescheduleExerciseReminders();
+      }
       NotificationService.syncCourseReminders(
-        injections: [for (final c in act.where((c) => c.isScit && c.nextDoseDue != null)) (c.title, c.nextDoseDue!)],
+        injections: [for (final c in act.where((c) => c.isScit && !c.isPaused && c.nextDoseDue != null)) (c.title, c.nextDoseDue!)],
         aaiExpiry: [for (final c in act.where((c) => c.autoinjectorExpiry != null)) c.autoinjectorExpiry!],
       );
     });
@@ -504,14 +510,16 @@ class _TodayCard extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(c.title, style: AppTextStyles.bodyBold),
                     Text(
-                      c.isScit
+                      c.isPaused
+                          ? 'Tedaviye ara verildi'
+                          : c.isScit
                           ? (c.nextDoseDue != null ? 'Sıradaki enjeksiyon: ${trDate(c.nextDoseDue!)}' : 'Enjeksiyon tarihini kaydet')
                           : (takenToday(c) ? 'Bugünkü doz alındı' : 'Bugünkü doz bekleniyor'),
                       style: AppTextStyles.small,
                     ),
                   ]),
                 ),
-                if (!c.isScit && !takenToday(c))
+                if (!c.isScit && !c.isPaused && !takenToday(c))
                   TextButton(onPressed: () => context.push('/dose?course=${c.id}'), child: const Text('Aldım')),
               ]),
             ),

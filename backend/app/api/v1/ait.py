@@ -12,11 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core import ait_scoring as sc
-from app.core.labels import ALLERGEN_LABELS, LOCAL_SIZE_CLASSES, MEASUREMENT_KINDS, SKIP_REASONS
+from app.core.labels import ALLERGEN_LABELS, LOCAL_SIZE_CLASSES, MEASUREMENT_KINDS, PAUSE_REASONS, SKIP_REASONS
 from app.db.base import get_db
 from app.db.models.ait import (
     AitCourse, AitDose, AitReaction, ClinicalMeasurement, DiaryEntry, QuestionnaireResponse,
-    ReactionPhoto, StingEvent,
+    ReactionPhoto, StingEvent, TreatmentPause,
 )
 from app.db.models.user import User
 from app.deps import get_subject
@@ -32,6 +32,9 @@ from app.schemas.ait import (
     DoseCreate,
     DoseOut,
     MeasurementIn,
+    PauseCreate,
+    PauseEnd,
+    PauseOut,
     MeasurementOut,
     PhotoOut,
     ReactionCreate,
@@ -91,6 +94,22 @@ async def _course_view(db: AsyncSession, c: AitCourse, asthma: dict | None = Non
         .order_by(AitDose.taken_at.desc().nullslast())
     )).scalars().all()
     taken = [d for d in doses if d.status == "taken" and d.taken_at]
+    pauses = (await db.execute(
+        select(TreatmentPause).where(TreatmentPause.course_id == c.id).order_by(TreatmentPause.start_date.desc())
+    )).scalars().all()
+    paused: set[date] = set()
+    for p_ in pauses:
+        d0, d1 = p_.start_date, min(p_.end_date or today, today)
+        paused |= {d0 + timedelta(days=i) for i in range(max((d1 - d0).days + 1, 0))}
+    act = next((p_ for p_ in pauses if p_.end_date is None or p_.end_date >= today), None)
+    if act and act.start_date <= today:
+        out.active_pause = {"id": str(act.id), "start_date": act.start_date.isoformat(), "reason": act.reason,
+                            "planned_end_date": act.planned_end_date.isoformat() if act.planned_end_date else None}
+    out.pauses = [{"id": str(p_.id), "start_date": p_.start_date.isoformat(),
+                   "end_date": p_.end_date.isoformat() if p_.end_date else None, "reason": p_.reason,
+                   "decided_by": p_.decided_by, "note": p_.note, "resume_note": p_.resume_note,
+                   "days": ((p_.end_date or today) - p_.start_date).days + 1} for p_ in pauses]
+    out.paused_days_90d = sum(1 for d in paused if d >= today - timedelta(days=89))
     if taken:
         out.last_dose_at, out.last_dose_amount = taken[0].taken_at, (
             " ".join(x for x in (taken[0].dose_amount, taken[0].dose_unit) if x) or None)
@@ -121,11 +140,18 @@ async def _course_view(db: AsyncSession, c: AitCourse, asthma: dict | None = Non
         if planned and (out.next_dose_due is None or planned < out.next_dose_due):
             out.next_dose_due = planned
         # Zamanında enjeksiyon oranı: son 12 ay, idame aralığı biliniyorsa
+        if out.active_pause:
+            out.next_dose_due = None
         if c.maintenance_interval_days:
             ts = sorted(d.taken_at for d in taken if d.taken_at >= _now() - timedelta(days=365))
-            gaps = [(b - a).days for a, b in zip(ts, ts[1:])]
+            pairs = list(zip(ts, ts[1:]))
+            # Kayıtlı bir ara verme dönemiyle çakışan aralıklar gecikme sayılmaz
+            def excused(a, b) -> bool:
+                da, db_ = a.astimezone(_TZ).date(), b.astimezone(_TZ).date()
+                return any(da + timedelta(days=i) in paused for i in range((db_ - da).days + 1))
+            gaps = [(b - a).days for a, b in pairs]
             if gaps:
-                late = sum(1 for g in gaps if g > c.maintenance_interval_days + 7)
+                late = sum(1 for (a, b), g in zip(pairs, gaps) if g > c.maintenance_interval_days + 7 and not excused(a, b))
                 out.late_injections_12m = late
                 out.on_time_pct = round((len(gaps) - late) / len(gaps) * 100, 1)
     else:
@@ -133,18 +159,20 @@ async def _course_view(db: AsyncSession, c: AitCourse, asthma: dict | None = Non
 
         def adherence(days: int) -> float | None:
             since = max(c.first_dose_date or c.start_date, today - timedelta(days=days - 1))
-            span = (today - since).days + 1
+            span = sum(1 for i in range((today - since).days + 1) if since + timedelta(days=i) not in paused)
             if span <= 0:
                 return None
-            got = {d.taken_at.astimezone(_TZ).date() for d in taken if d.taken_at.astimezone(_TZ).date() >= since}
-            return round(len(got) / span * 100, 1)
+            got = {d.taken_at.astimezone(_TZ).date() for d in taken
+                   if d.taken_at.astimezone(_TZ).date() >= since and d.taken_at.astimezone(_TZ).date() not in paused}
+            return round(min(len(got) / span, 1) * 100, 1)
 
         out.adherence_30d = adherence(30)
         out.adherence_90d = adherence(90)
         since = max(c.first_dose_date or c.start_date, today - timedelta(days=29))
         recorded = {(d.taken_at or d.created_at).astimezone(_TZ).date() for d in rec30}
         out.days_unrecorded_30d = sum(
-            1 for i in range((today - since).days + 1) if since + timedelta(days=i) not in recorded)
+            1 for i in range((today - since).days + 1)
+            if since + timedelta(days=i) not in recorded and since + timedelta(days=i) not in paused)
         sr = (await db.execute(
             select(QuestionnaireResponse).where(
                 QuestionnaireResponse.user_id == c.user_id,
@@ -188,6 +216,63 @@ async def _course_view(db: AsyncSession, c: AitCourse, asthma: dict | None = Non
                              "wao_systemic_grade": r.wao_systemic_grade, "wao_slit_grade": r.wao_slit_grade,
                              "local_size_mm": r.local_size_mm}
     return out
+
+
+# ─── Ara verme ────────────────────────────────────────────────────────
+
+@courses.get("/{course_id}/pauses", response_model=list[PauseOut])
+async def list_pauses(course_id: uuid.UUID, subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db)):
+    await _own_course(db, subject, course_id)
+    rows = await db.execute(select(TreatmentPause).where(TreatmentPause.course_id == course_id)
+                            .order_by(TreatmentPause.start_date.desc()))
+    return list(rows.scalars().all())
+
+
+@courses.post("/{course_id}/pauses", response_model=PauseOut, status_code=status.HTTP_201_CREATED)
+async def create_pause(
+    course_id: uuid.UUID, payload: PauseCreate,
+    subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> TreatmentPause:
+    c = await _own_course(db, subject, course_id)
+    if payload.start_date < c.start_date:
+        raise HTTPException(422, "Ara verme tedavi başlangıcından önce olamaz")
+    open_ = await db.scalar(select(TreatmentPause).where(
+        TreatmentPause.course_id == course_id, TreatmentPause.end_date.is_(None)))
+    if open_:
+        raise HTTPException(409, "Bu tedavide süren bir ara verme var; önce devam ettiğini kaydet")
+    p = TreatmentPause(user_id=subject.id, course_id=course_id, **payload.model_dump())
+    db.add(p)
+    await db.flush()
+    await db.refresh(p)
+    return p
+
+
+@courses.patch("/pauses/{pause_id}/end", response_model=PauseOut)
+async def end_pause(
+    pause_id: uuid.UUID, payload: PauseEnd,
+    subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> TreatmentPause:
+    p = await db.scalar(select(TreatmentPause).where(
+        TreatmentPause.id == pause_id, TreatmentPause.user_id == subject.id))
+    if not p:
+        raise HTTPException(404, "Kayıt bulunamadı")
+    if payload.end_date < p.start_date:
+        raise HTTPException(422, "Bitiş, başlangıçtan önce olamaz")
+    p.end_date, p.resume_note = payload.end_date, payload.resume_note
+    await db.flush()
+    await db.refresh(p)
+    return p
+
+
+@courses.delete("/pauses/{pause_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_pause(
+    pause_id: uuid.UUID, subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> None:
+    p = await db.scalar(select(TreatmentPause).where(
+        TreatmentPause.id == pause_id, TreatmentPause.user_id == subject.id))
+    if not p:
+        raise HTTPException(404, "Kayıt bulunamadı")
+    await db.delete(p)
 
 
 # ─── Tedavi ───────────────────────────────────────────────────────────
@@ -674,6 +759,7 @@ async def reference_lists() -> dict:
         ],
         "large_local_threshold_mm": sc.LARGE_LOCAL_THRESHOLD_MM,
         "skip_reasons": [{"code": c, "label": lab} for c, lab in SKIP_REASONS.items()],
+        "pause_reasons": [{"code": c, "label": lab} for c, lab in PAUSE_REASONS.items()],
         "local_size_classes": [{"code": c, "label": lab} for c, lab in LOCAL_SIZE_CLASSES.items()],
         "measurement_kinds": [{"code": c, "label": lab, "unit": u} for c, (lab, u) in MEASUREMENT_KINDS.items()],
     }

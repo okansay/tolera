@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/models/ait.dart';
@@ -10,6 +11,7 @@ import '../../../domain/providers/medications_provider.dart';
 import '../../widgets/ait/ait_widgets.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_card.dart';
+import '../../widgets/common/app_text_field.dart';
 
 /// Tedavi ayrıntısı — SCIT/VIT ve SLIT için ayrı düzen.
 class CourseDetailScreen extends ConsumerWidget {
@@ -50,8 +52,11 @@ class CourseDetailScreen extends ConsumerWidget {
                 ])
               : null,
           children: [
+            if (c.isPaused) _PauseBanner(course: c),
             const _PatientSummary(),
             if (c.isScit) ..._scit(context, c) else ..._slit(context, c),
+            const SectionLabel('Ara verme'),
+            _PauseSection(course: c),
             const SectionLabel('Rutin kullandığı ilaçlar'),
             const _RoutineMeds(),
             const SectionLabel('Doz geçmişi (son 120 gün)'),
@@ -86,7 +91,7 @@ class CourseDetailScreen extends ConsumerWidget {
               ? 'Kayıt yok'
               : [trDateTime(c.lastDoseAt!), if (c.lastDoseAmount != null) c.lastDoseAmount!].join(' · ')),
           KV('Son uygulama kolu', siteLabels[c.lastSite] ?? '—'),
-          KV('Sonraki uygulama', c.nextDoseDue != null ? trDate(c.nextDoseDue!) : '—'),
+          KV('Sonraki uygulama', c.isPaused ? 'Ara verildi' : (c.nextDoseDue != null ? trDate(c.nextDoseDue!) : '—')),
           if (c.suggestedSite != null)
             KV('Sıradaki enjeksiyon', '${siteLabels[c.suggestedSite]} (kolları dönüşümlü kullan)'),
           KV('Zamanında uygulama (12 ay)', c.onTimePct == null
@@ -336,6 +341,169 @@ class _DoseHistory extends ConsumerWidget {
                   ),
                 ),
             ]),
+    );
+  }
+}
+
+
+String _d(String iso) => trDate(DateTime.parse(iso));
+
+class _PauseBanner extends ConsumerWidget {
+  const _PauseBanner({required this.course});
+  final AitCourse course;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = course.activePause!;
+    final rd = ref.watch(referenceProvider).valueOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InfoBox(
+        'Tedaviye ara verildi: ${_d(p['start_date'] as String)} itibarıyla — ${rd?.pauseReasonLabel(p['reason'] as String) ?? p['reason']}'
+        '${p['planned_end_date'] != null ? '. Planlanan devam: ${_d(p['planned_end_date'] as String)}' : ''}. '
+        'Bu sürede doz hatırlatması yapılmaz ve uyum hesabına katılmaz. Yeniden başlarken dozu hekiminle konuş.',
+        color: AppColors.yellowSoft,
+        icon: Icons.pause_circle_outline_rounded,
+      ),
+    );
+  }
+}
+
+class _PauseSection extends ConsumerWidget {
+  const _PauseSection({required this.course});
+  final AitCourse course;
+
+  Future<void> _start(BuildContext context, WidgetRef ref, ReferenceData rd) async {
+    String? reason;
+    String? by;
+    DateTime start = DateTime.now();
+    DateTime? planned;
+    final note = TextEditingController();
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(c).viewInsets.bottom + 16),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Tedaviye ara ver', style: AppTextStyles.subtitle),
+              const SizedBox(height: 10),
+              Text('Neden?', style: AppTextStyles.bodyBold),
+              const SizedBox(height: 6),
+              ChoiceRow<String>(
+                options: {for (final r in rd.pauseReasons) r.code: r.label},
+                value: reason,
+                onChanged: (v) => set(() => reason = v),
+              ),
+              const SizedBox(height: 12),
+              Text('Ara verme kararı', style: AppTextStyles.bodyBold),
+              const SizedBox(height: 6),
+              ChoiceRow<String>(
+                options: const {'doctor': 'Hekim önerdi', 'patient': 'Kendi kararım / ailenin kararı'},
+                value: by,
+                onChanged: (v) => set(() => by = v),
+              ),
+              const SizedBox(height: 12),
+              DateField(label: 'Başlangıç', value: start, onPick: (d) => set(() => start = d)),
+              DateField(label: 'Planlanan devam (biliyorsan)', value: planned, hint: 'Seç', onPick: (d) => set(() => planned = d)),
+              AppTextField(label: 'Not (isteğe bağlı)', controller: note, maxLines: 2),
+              const SizedBox(height: 14),
+              AppButton(label: 'Kaydet', full: true, onPressed: reason == null ? null : () => Navigator.pop(c, true)),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (ok != true || reason == null) return;
+    try {
+      await AitRepo.createPause(course.id, {
+        'reason': reason,
+        'decided_by': by,
+        'start_date': isoDate(start),
+        if (planned != null) 'planned_end_date': isoDate(planned!),
+        if (note.text.trim().isNotEmpty) 'note': note.text.trim(),
+      });
+      ref.invalidate(coursesProvider);
+    } catch (e) {
+      if (context.mounted) showSnack(context, apiErrorMessage(e, fallback: 'Kaydedilemedi.'), error: true);
+    }
+  }
+
+  Future<void> _resume(BuildContext context, WidgetRef ref) async {
+    DateTime end = DateTime.now();
+    final note = TextEditingController();
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(c).viewInsets.bottom + 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Tedaviye devam ediyorum', style: AppTextStyles.subtitle),
+            const SizedBox(height: 10),
+            DateField(label: 'Yeniden başladığım gün', value: end, onPick: (d) => set(() => end = d)),
+            AppTextField(label: 'Devam dozu / hekim notu (isteğe bağlı)', controller: note, hint: 'ör. bir önceki flakondan devam'),
+            const SizedBox(height: 14),
+            AppButton(label: 'Kaydet', full: true, onPressed: () => Navigator.pop(c, true)),
+          ]),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await AitRepo.endPause(course.activePause!['id'] as String, {
+        'end_date': isoDate(end),
+        if (note.text.trim().isNotEmpty) 'resume_note': note.text.trim(),
+      });
+      ref.invalidate(coursesProvider);
+    } catch (e) {
+      if (context.mounted) showSnack(context, apiErrorMessage(e, fallback: 'Kaydedilemedi.'), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rd = ref.watch(referenceProvider).valueOrNull;
+    final ps = course.pauses;
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (ps.isEmpty)
+          Text('Ara verme kaydı yok. Hastalık, yan etki, gebelik, seyahat, ilaç temini gibi nedenlerle tedaviye ara '
+              'verirsen buradan kaydet; doz hatırlatmaları durur ve uyum hesabı doğru kalır.', style: AppTextStyles.small)
+        else
+          for (final p in ps)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(p['end_date'] == null ? Icons.pause_circle_filled_rounded : Icons.play_circle_outline_rounded,
+                    size: 20, color: p['end_date'] == null ? AppColors.yellow : AppColors.ink3),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${_d(p['start_date'] as String)} – ${p['end_date'] != null ? _d(p['end_date'] as String) : 'sürüyor'} · ${p['days']} gün',
+                        style: AppTextStyles.bodyBold),
+                    Text([
+                      rd?.pauseReasonLabel(p['reason'] as String) ?? p['reason'] as String,
+                      if (p['decided_by'] == 'doctor') 'hekim önerisi',
+                      if (p['decided_by'] == 'patient') 'kendi kararı',
+                      if (p['note'] != null) p['note'] as String,
+                      if (p['resume_note'] != null) 'devam: ${p['resume_note']}',
+                    ].join(' · '), style: AppTextStyles.caption),
+                  ]),
+                ),
+              ]),
+            ),
+        const SizedBox(height: 10),
+        if (course.isActive)
+          course.isPaused
+              ? AppButton(label: 'Tedaviye devam ediyorum', full: true, onPressed: () => _resume(context, ref))
+              : AppButton(
+                  label: 'Tedaviye ara ver',
+                  variant: AppButtonVariant.ghost,
+                  full: true,
+                  onPressed: rd == null ? null : () => _start(context, ref, rd),
+                ),
+      ]),
     );
   }
 }

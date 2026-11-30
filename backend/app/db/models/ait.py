@@ -347,3 +347,23 @@ class EducationVideo(Base):
     title: Mapped[str | None] = mapped_column(String(200), nullable=True)
     source: Mapped[str | None] = mapped_column(String(200), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class TreatmentPause(Base):
+    """Tedaviye ara verme dönemi (başlangıç, bitiş, neden). Bitiş boşsa ara sürüyor."""
+
+    __tablename__ = "treatment_pauses"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = _user_fk()
+    course_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ait_courses.id", ondelete="CASCADE"), index=True
+    )
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    planned_end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    reason: Mapped[str] = mapped_column(String(25), nullable=False)
+    decided_by: Mapped[str | None] = mapped_column(String(10), nullable=True)   # doctor | patient
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    resume_note: Mapped[str | None] = mapped_column(String(300), nullable=True)  # ör. devam dozu
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

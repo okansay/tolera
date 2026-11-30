@@ -220,6 +220,14 @@ async def build_pdf_for_user(
             rows.append([Paragraph(_esc(f"{ROUTE.get(c.route, c.route)} — {c.product_name or ''}"), small),
                          PHASE.get(c.phase, c.phase), Paragraph(_esc(last), small), Paragraph(_esc(nxt), small),
                          Paragraph(_esc(adh), small), Paragraph(_esc(lrt), small)])
+            if v.pauses:
+                from app.core.labels import PAUSE_REASONS
+                ptxt = "; ".join(
+                    f"{p_['start_date'][8:10]}.{p_['start_date'][5:7]}.{p_['start_date'][:4]}–"
+                    + (f"{p_['end_date'][8:10]}.{p_['end_date'][5:7]}.{p_['end_date'][:4]}" if p_["end_date"] else "sürüyor")
+                    + f" ({p_['days']} gün): {PAUSE_REASONS.get(p_['reason'], p_['reason'])}"
+                    for p_ in v.pauses[:6])
+                rows.append([Paragraph("↳ ara verme", small), "", Paragraph(_esc(ptxt), small), "", "", ""])
             reasons = {**v.skip_reasons_30d}
             for k, n in v.self_reported_reasons.items():
                 reasons[k] = reasons.get(k, 0) + n

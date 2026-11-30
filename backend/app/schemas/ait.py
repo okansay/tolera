@@ -115,6 +115,9 @@ class CourseOut(CourseBase):
     reaction_counts: dict[str, int] = {}
     last_reaction: dict | None = None
     asthma_control: dict | None = None
+    active_pause: dict | None = None
+    pauses: list[dict] = []
+    paused_days_90d: int = 0
 
 
 # ─── Doz ──────────────────────────────────────────────────────────────
@@ -372,4 +375,36 @@ class PhotoOut(BaseModel):
     reaction_id: uuid.UUID
     content_type: str
     size_bytes: int
+    created_at: datetime
+
+
+PauseReason = Literal["side_effect", "illness", "asthma_flare", "pregnancy", "surgery_dental", "vaccination",
+                      "travel", "ran_out", "financial", "access_time", "no_benefit", "child_refused",
+                      "family_refused", "doctor_decision", "other"]
+
+
+class PauseCreate(BaseModel):
+    start_date: date
+    planned_end_date: date | None = None
+    reason: PauseReason
+    decided_by: Literal["doctor", "patient"] | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class PauseEnd(BaseModel):
+    end_date: date
+    resume_note: str | None = Field(default=None, max_length=300)
+
+
+class PauseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    course_id: uuid.UUID
+    start_date: date
+    end_date: date | None
+    planned_end_date: date | None
+    reason: str
+    decided_by: str | None
+    note: str | None
+    resume_note: str | None
     created_at: datetime

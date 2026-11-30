@@ -33,8 +33,7 @@ h3 { font-size: 14px; margin: 0 0 8px; color: var(--ink2); }
 .side { width: 220px; background: var(--surface); border-right: 1px solid var(--line); padding: 18px 12px; position: sticky; top: 0; height: 100vh; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; margin: 0 6px 18px; }
 .brand b { color: var(--brand); } .brand i { color: var(--brand); font-style: normal; }
-.brand .wm { display: inline-flex; align-items: flex-end; }
-.brand .wm img.t { height: 1.45em; width: auto; margin: 0 -.2em .02em .02em; position: relative; }
+.brand .wm em { color: #E39B0B; font-style: normal; font-size: 1.18em; font-weight: 800; }
 .brand span.tag { font-size: 11px; font-weight: 600; color: var(--ink3); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; }
 .nav a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--ink2); font-weight: 600; }
 .nav a.on, .nav a:hover { background: var(--brand-soft); color: var(--brand); text-decoration: none; }

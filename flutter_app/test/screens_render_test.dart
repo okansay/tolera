@@ -1,0 +1,214 @@
+// AİT ekranlarını sahte verilerle telefon boyutunda çizer; taşma/hata olursa
+// test başarısız olur. SCREENSHOTS=1 ile çalıştırılırsa build/screens/*.png yazar.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tolera/core/theme/app_theme.dart';
+import 'package:tolera/domain/models/ait.dart';
+import 'package:tolera/domain/providers/ait_provider.dart';
+import 'package:tolera/domain/providers/environment_provider.dart';
+import 'package:tolera/domain/providers/medications_provider.dart';
+import 'package:tolera/domain/providers/profile_provider.dart';
+import 'package:tolera/domain/providers/children_provider.dart';
+import 'package:tolera/presentation/screens/ait/diary_screen.dart';
+import 'package:tolera/presentation/screens/ait/dose_screen.dart';
+import 'package:tolera/presentation/screens/ait/questionnaires_screen.dart';
+import 'package:tolera/presentation/screens/ait/reaction_screen.dart';
+import 'package:tolera/presentation/screens/ait/treatment_screen.dart';
+import 'package:tolera/presentation/screens/ait/trends_screen.dart';
+import 'package:tolera/presentation/screens/home/dashboard_screen.dart';
+
+final _now = DateTime.now();
+String _d(int ago) => isoDate(_now.subtract(Duration(days: ago)));
+
+final _ref = ReferenceData({
+  'allergens': {
+    'aero': [
+      {'code': 'd_pteronyssinus', 'label': 'Ev tozu akarı (D. pteronyssinus)'},
+      {'code': 'grass_pollen', 'label': 'Çayır polenleri'},
+    ],
+    'venom': [
+      {'code': 'apis_mellifera', 'label': 'Bal arısı (Apis mellifera)'},
+    ],
+  },
+  'medications': [
+    {'code': 'oral_ah', 'label': 'Ağızdan antihistaminik', 'dms_level': 1},
+    {'code': 'incs', 'label': 'Burun spreyi kortizon', 'dms_level': 2},
+    {'code': 'ocs', 'label': 'Ağızdan kortizon', 'dms_level': 3},
+    {'code': 'saba', 'label': 'Kurtarıcı astım ilacı', 'dms_level': 0},
+  ],
+  'systemic_symptoms': [
+    {'code': 'hives_limited', 'grade': 1, 'organ': 'skin', 'label': 'Az sayıda / sınırlı kurdeşen'},
+    {'code': 'urticaria_widespread', 'grade': 2, 'organ': 'skin', 'label': 'Yaygın kurdeşen'},
+    {'code': 'wheeze_sob', 'grade': 3, 'organ': 'lower_resp', 'label': 'Hışıltı / nefes darlığı (ilk tedaviye yanıt veren)'},
+    {'code': 'hypotension', 'grade': 4, 'organ': 'cardiovascular', 'label': 'Tansiyon düşüklüğü / bayılma / yığılma'},
+  ],
+  'local_symptoms': [
+    {'code': 'oral_itch', 'label': 'Ağız içi / dil altı kaşıntı'},
+    {'code': 'injection_swelling', 'label': 'Enjeksiyon yerinde şişlik'},
+  ],
+  'diary_symptoms': [
+    {'code': 'nasal_obstruction', 'label': 'Burun tıkanıklığı'},
+    {'code': 'rhinorrhea', 'label': 'Burun akıntısı'},
+    {'code': 'sneezing', 'label': 'Hapşırma'},
+    {'code': 'nasal_itching', 'label': 'Burun kaşıntısı'},
+    {'code': 'ocular_itching', 'label': 'Gözde kaşıntı / kızarıklık'},
+    {'code': 'ocular_watering', 'label': 'Gözde sulanma'},
+  ],
+  'symptom_scale': [
+    {'value': 0, 'label': 'Yok'},
+  ],
+  'large_local_threshold_mm': 100,
+});
+
+final _courses = [
+  AitCourse({
+    'id': 'c1', 'allergen_group': 'aero', 'allergens': ['d_pteronyssinus'], 'route': 'slit_drops',
+    'product_name': 'Örnek akar damlası', 'protocol': 'perennial', 'phase': 'maintenance',
+    'start_date': _d(200), 'planned_end_date': isoDate(_now.add(const Duration(days: 900))),
+    'is_active': true, 'created_at': _now.toIso8601String(), 'adherence_30d': 76.7, 'days_on_treatment': 200,
+  }),
+  AitCourse({
+    'id': 'c2', 'allergen_group': 'venom', 'allergens': ['apis_mellifera'], 'route': 'scit',
+    'product_name': 'Örnek arı venomu', 'protocol': 'cluster', 'phase': 'buildup',
+    'start_date': _d(20), 'planned_end_date': isoDate(_now.add(const Duration(days: 1800))),
+    'is_active': true, 'created_at': _now.toIso8601String(), 'next_dose_due': _now.add(const Duration(days: 6)).toIso8601String(),
+    'has_autoinjector': true, 'autoinjector_expiry': isoDate(_now.add(const Duration(days: 12))),
+    'baseline_tryptase': 4.1, 'index_reaction_grade': 3,
+  }),
+];
+
+final _diary = [
+  for (var i = 0; i < 25; i += 1)
+    if (i % 4 != 3)
+      DiaryEntry({
+        'entry_date': _d(i), 'nasal_obstruction': i % 3, 'rhinorrhea': 1, 'sneezing': i % 2,
+        'nasal_itching': 1, 'ocular_itching': 0, 'ocular_watering': i % 2, 'meds_used': i % 5 == 0 ? ['incs'] : ['oral_ah'],
+        'vas_global': 20 + (i * 3) % 50, 'dss': ((i % 3) + 1 + (i % 2) + 1 + (i % 2)) / 6,
+        'dms': i % 5 == 0 ? 2 : 1, 'csms': ((i % 3) + 1 + (i % 2) + 1 + (i % 2)) / 6 + (i % 5 == 0 ? 2 : 1),
+      }),
+];
+
+List<Override> _overrides() => [
+      referenceProvider.overrideWith((ref) async => _ref),
+      coursesProvider.overrideWith((ref) async => _courses),
+      dosesProvider.overrideWith((ref, id) async => [
+            AitDose({'id': 'd1', 'course_id': 'c1', 'taken_at': _now.toIso8601String(), 'status': 'taken'}),
+          ]),
+      diaryProvider.overrideWith((ref, days) async => _diary),
+      diarySummaryProvider.overrideWith((ref, days) async => DiarySummary({
+            'days': days, 'entries': 19, 'mean_csms': 1.62, 'mean_dss': 0.7, 'mean_dms': 1.1,
+            'mean_vas_global': 35.0, 'symptom_free_days': 2, 'rescue_free_days': 0,
+          })),
+      todayDiaryProvider.overrideWith((ref) async => null),
+      reactionsProvider.overrideWith((ref) async => [
+            AitReaction({'id': 'r1', 'occurred_at': _now.toIso8601String(), 'category': 'systemic',
+              'symptoms': ['urticaria_widespread'], 'wao_systemic_grade': 2, 'urgency': 'action_plan'}),
+          ]),
+      catalogProvider.overrideWith((ref) async => [
+            Instrument({'code': 'ait_global', 'name': 'Tedaviden genel fayda algısı', 'short_name': 'Genel fayda',
+              'n_items': 2, 'scale_min': 0, 'scale_max': 10, 'recall': '—', 'higher_is_better': true,
+              'respondent': 'self', 'license': 'free', 'reference': '—', 'available': true}),
+            Instrument({'code': 'vqlq', 'name': 'Vespid (Arı) Alerjisi Yaşam Kalitesi Anketi', 'short_name': 'VQLQ',
+              'n_items': 14, 'scale_min': 1, 'scale_max': 7, 'recall': '—', 'higher_is_better': false,
+              'respondent': 'self', 'license': 'permission_required', 'reference': '—', 'available': false,
+              'unavailable_reason': 'Lisans/izin ve geçerli Türkçe form bekleniyor'}),
+          ]),
+      profileProvider.overrideWith((ref) async => UserProfile(firstName: 'Ayşe', lastName: 'Demir', consentVersion: '2026-11-30')),
+      environmentProvider.overrideWith((ref, loc) async => null),
+      medicationsProvider.overrideWith((ref) async => []),
+      todayMedLogsProvider.overrideWith((ref) async => <String>{}),
+      childrenProvider.overrideWith((ref) async => []),
+    ];
+
+Future<void> _loadFonts() async {
+  Future<void> load(String family, List<String> paths) async {
+    final l = FontLoader(family);
+    for (final p in paths) {
+      final f = File(p);
+      if (f.existsSync()) l.addFont(Future.value(ByteData.view(f.readAsBytesSync().buffer)));
+    }
+    await l.load();
+  }
+
+  await load('PlusJakartaSans', [
+    'assets/fonts/PlusJakartaSans-Regular.ttf', 'assets/fonts/PlusJakartaSans-Medium.ttf',
+    'assets/fonts/PlusJakartaSans-SemiBold.ttf', 'assets/fonts/PlusJakartaSans-Bold.ttf',
+    'assets/fonts/PlusJakartaSans-ExtraBold.ttf',
+  ]);
+  final root = Platform.environment['FLUTTER_ROOT'] ?? '/home/claude/flutter';
+  await load('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+}
+
+Future<void> _shot(WidgetTester t, String name) async {
+  if (Platform.environment['SCREENSHOTS'] != '1') return;
+  final ro = t.binding.renderViews.first.child! as RenderBox;
+  final boundary = ro is RenderRepaintBoundary ? ro : null;
+  final layer = boundary?.debugLayer ?? t.binding.renderViews.first.debugLayer!;
+  await t.runAsync(() async {
+    final img = await (layer as OffsetLayer).toImage(Offset.zero & t.view.physicalSize / t.view.devicePixelRatio, pixelRatio: 1);
+    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+    Directory('build/screens').createSync(recursive: true);
+    File('build/screens/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await _loadFonts();
+  });
+
+  final screens = <String, Widget Function()>{
+    'dashboard': () => const Scaffold(body: DashboardScreen()),
+    'treatment': () => const TreatmentScreen(),
+    'course_detail': () => const CourseDetailScreen(courseId: 'c2'),
+    'dose_slit': () => const DoseScreen(courseId: 'c1'),
+    'dose_scit': () => const DoseScreen(courseId: 'c2'),
+    'diary': () => const DiaryScreen(),
+    'reaction': () => const ReactionScreen(courseId: 'c2'),
+    'reaction_result': () => ReactionResultScreen(
+        reaction: AitReaction({'id': 'r', 'occurred_at': _now.toIso8601String(), 'category': 'systemic',
+          'symptoms': ['wheeze_sob'], 'wao_systemic_grade': 3, 'urgency': 'emergency'})),
+    'trends': () => const TrendsScreen(),
+    'questionnaires': () => const QuestionnairesScreen(),
+  };
+
+  for (final e in screens.entries) {
+    testWidgets('ekran: ${e.key}', (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final router = GoRouter(routes: [
+        GoRoute(path: '/', builder: (c, s) => e.value()),
+        GoRoute(path: '/:rest(.*)', builder: (c, s) => const SizedBox()),
+      ]);
+      await t.pumpWidget(ProviderScope(
+        overrides: _overrides(),
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          routerConfig: router,
+          locale: const Locale('tr'),
+          supportedLocales: const [Locale('tr')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+        ),
+      ));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 500));
+      await _shot(t, e.key);
+      expect(t.takeException(), isNull);
+    });
+  }
+}

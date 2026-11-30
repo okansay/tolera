@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import instruments as ins
 from app.core.ait_scoring import LOCAL_CODES, SYMPTOM_CODES
+from app.core.labels import ALLERGEN_LABELS
 from app.db.models.ait import (
     AitCourse,
     AitDose,
@@ -124,7 +125,7 @@ async def build_pdf_for_user(
             rows = [["Grup / alerjen", "Ürün", "Yol / protokol", "Faz", "Başlangıç", "Plan. bitiş"]]
             for c in courses:
                 rows.append([
-                    Paragraph(f"{GROUP.get(c.allergen_group)}: {_esc(', '.join(c.allergens))}", small),
+                    Paragraph(f"{GROUP.get(c.allergen_group)}: {_esc(', '.join(ALLERGEN_LABELS.get(a, a) for a in c.allergens))}", small),
                     Paragraph(_esc(c.product_name or "—"), small),
                     Paragraph(f"{ROUTE.get(c.route, c.route)}<br/>{_esc(c.protocol or '')}", small),
                     PHASE.get(c.phase, c.phase),

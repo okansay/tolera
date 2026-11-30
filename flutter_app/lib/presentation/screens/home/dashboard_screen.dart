@@ -178,7 +178,7 @@ class _DashboardBody extends ConsumerWidget {
                     crossAxisSpacing: 10,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 1.6,
+                    childAspectRatio: 1.4,
                     children: [
                       QuickAction(
                         iconBuilder: (sz, c) => Icon(Icons.vaccines_rounded, size: sz, color: c),

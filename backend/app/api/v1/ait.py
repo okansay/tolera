@@ -7,6 +7,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import ait_scoring as sc
+from app.core.labels import ALLERGEN_LABELS
 from app.db.base import get_db
 from app.db.models.ait import AitCourse, AitDose, AitReaction, DiaryEntry, StingEvent
 from app.db.models.user import User
@@ -407,29 +408,6 @@ async def delete_sting(
 
 
 # ─── Referans listeler (uygulama arayüzü için) ───────────────────────
-
-ALLERGEN_LABELS = {
-    "d_pteronyssinus": "Ev tozu akarı (D. pteronyssinus)",
-    "d_farinae": "Ev tozu akarı (D. farinae)",
-    "grass_pollen": "Çayır polenleri",
-    "tree_pollen": "Ağaç polenleri (karışık)",
-    "olive": "Zeytin poleni",
-    "birch": "Huş poleni",
-    "cypress": "Servi poleni",
-    "weed_pollen": "Yabani ot polenleri",
-    "parietaria": "Parietaria",
-    "ragweed": "Ambrosia",
-    "mugwort": "Pelin otu",
-    "alternaria": "Alternaria (küf)",
-    "cat": "Kedi",
-    "dog": "Köpek",
-    "cockroach": "Hamamböceği",
-    "apis_mellifera": "Bal arısı (Apis mellifera)",
-    "vespula": "Yaban arısı (Vespula)",
-    "polistes": "Kağıt eşek arısı (Polistes)",
-    "vespa": "Eşek arısı (Vespa)",
-    "other": "Diğer",
-}
 
 MED_LABELS = {
     "oral_ah": "Ağızdan antihistaminik",

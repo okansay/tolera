@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NefesAl gizlilik politikası — kişisel verilerinin nasıl işlendiği, KVKK haklarınız ve veri güvenliği uygulamalarımız.">
+  <meta name="robots" content="index, follow">
+  <title>Gizlilik Politikası ve KVKK — NefesAl</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand: #0B5FFF;
+      --brand-soft: #E8F0FF;
+      --ink: #1F2433;
+      --ink2: #4A4F5E;
+      --ink3: #7A7F8E;
+      --bg: #FAF8F5;
+      --card: #FFFFFF;
+      --line: #EAEAEF;
+      --line-soft: #F2F2F5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    header .mark {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+    header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+    }
+    header h1 .accent { color: var(--brand); font-style: italic; }
+    header .breadcrumb {
+      font-size: 13px;
+      color: var(--ink3);
+      margin-top: 2px;
+    }
+    header .breadcrumb a {
+      color: var(--ink3);
+      text-decoration: none;
+    }
+    header .breadcrumb a:hover { color: var(--brand); }
+
+    .title {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      font-size: 16px;
+      color: var(--ink2);
+      margin-bottom: 16px;
+    }
+    .meta {
+      display: inline-block;
+      padding: 6px 12px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 40px;
+    }
+
+    .toc {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 40px;
+    }
+    .toc h2 {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--ink3);
+      margin-bottom: 12px;
+    }
+    .toc ol {
+      list-style: none;
+      counter-reset: tocitem;
+    }
+    .toc li {
+      counter-increment: tocitem;
+      padding: 4px 0;
+    }
+    .toc li::before {
+      content: counter(tocitem, decimal-leading-zero);
+      color: var(--brand);
+      font-weight: 700;
+      margin-right: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .toc a {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .toc a:hover { color: var(--brand); }
+
+    section {
+      margin-bottom: 36px;
+    }
+    section h2 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+      scroll-margin-top: 20px;
+    }
+    section h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 20px;
+      margin-bottom: 8px;
+      color: var(--ink2);
+    }
+    section p, section li {
+      font-size: 15.5px;
+      color: var(--ink2);
+      margin-bottom: 12px;
+    }
+    section p strong, section li strong { color: var(--ink); font-weight: 700; }
+    section ul, section ol {
+      margin-left: 22px;
+      margin-bottom: 14px;
+    }
+    section li { margin-bottom: 6px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line-soft);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink2);
+      letter-spacing: 0.3px;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .callout {
+      padding: 16px 20px;
+      background: var(--brand-soft);
+      border-left: 3px solid var(--brand);
+      border-radius: 8px;
+      margin: 16px 0;
+      font-size: 14.5px;
+      color: var(--ink2);
+    }
+
+    a.link { color: var(--brand); text-decoration: none; font-weight: 600; }
+    a.link:hover { text-decoration: underline; }
+
+    .lang-switch {
+      display: inline-block;
+      padding: 6px 14px;
+      background: var(--ink);
+      color: white;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 24px;
+    }
+    .lang-switch:hover { background: var(--brand); }
+
+    footer {
+      margin-top: 60px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink3);
+    }
+    footer a { color: var(--ink3); text-decoration: none; }
+    footer a:hover { color: var(--brand); }
+
+    @media (max-width: 600px) {
+      .title { font-size: 28px; }
+      header h1 { font-size: 18px; }
+      section h2 { font-size: 19px; }
+      .wrap { padding: 20px 16px 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header>
+      <svg class="mark" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#3B86FF"/>
+            <stop offset="55%" stop-color="#0B5FFF"/>
+            <stop offset="100%" stop-color="#0640B8"/>
+          </linearGradient>
+          <linearGradient id="topwave" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.6"/>
+          </linearGradient>
+        </defs>
+        <path d="M60 4 C20 4 4 20 4 60 C4 100 20 116 60 116 C100 116 116 100 116 60 C116 20 100 4 60 4 Z" fill="url(#bg)"/>
+        <path d="M22 78 Q 40 62 60 78 T 98 78" stroke="#fff" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M28 64 Q 44 50 60 64 T 92 64" stroke="#fff" stroke-opacity="0.7"  stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        <path d="M34 50 Q 47 38 60 50 T 86 50" stroke="url(#topwave)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+        <circle cx="86" cy="50" r="5" fill="#fff"/>
+        <circle cx="86" cy="50" r="2.5" fill="#0B5FFF"/>
+      </svg>
+      <div>
+        <h1>Nefes<span class="accent">Al.</span></h1>
+        <div class="breadcrumb"><a href="/">astim.net</a> · Gizlilik Politikası</div>
+      </div>
+    </header>
+
+    <h1 class="title">Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
+    <p class="subtitle">NefesAl, astımlı çocukların ve ailelerinin kullandığı bir takip uygulamasıdır. Bu sayfa hangi verileri, neden işlediğimizi, kimlerle paylaştığımızı ve haklarınızı açıklar. Uygulamada kayıt sırasında okutulan KVKK metniyle aynı içeriktedir.</p>
+    <span class="meta">Son güncelleme: 21 Ekim 2026 · Metin sürümü 2026-10-21</span>
+
+    <nav class="toc" aria-label="İçindekiler">
+      <h2>İçindekiler</h2>
+      <ol>
+        <li><a href="#kim">Veri Sorumlusu</a></li>
+        <li><a href="#hangi-veriler">Hangi Verileri İşliyoruz</a></li>
+        <li><a href="#nasil-kullaniyoruz">İşleme Amaçları</a></li>
+        <li><a href="#hukuki-dayanak">Hukuki Sebepler</a></li>
+        <li><a href="#aktarim">Aktarım ve Üçüncü Taraf Hizmetler</a></li>
+        <li><a href="#arastirma">Araştırma Katılımı</a></li>
+        <li><a href="#guvenlik">Veri Güvenliği</a></li>
+        <li><a href="#saklama">Saklama Süresi ve Silme</a></li>
+        <li><a href="#cocuk">Çocukların Verileri</a></li>
+        <li><a href="#kvkk-haklar">KVKK Madde 11 Haklarınız</a></li>
+        <li><a href="#riza">Açık Rıza ve Geri Alma</a></li>
+        <li><a href="#degisiklik">Değişiklikler</a></li>
+        <li><a href="#iletisim">İletişim</a></li>
+        <li><a href="#en">English Summary</a></li>
+      </ol>
+    </nav>
+
+    <section id="kim">
+      <h2>1. Veri Sorumlusu</h2>
+      <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusu:</p>
+      <p><strong>NefesAl Geliştirme Ekibi</strong><br>
+        Web: <a class="link" href="https://astim.net">astim.net</a><br>
+        E-posta: <a class="link" href="mailto:okandolu@gmail.com">okandolu@gmail.com</a></p>
+      <p>Verileriniz <strong>Türkiye'deki</strong> sunucularımızda saklanır.</p>
+    </section>
+
+    <section id="hangi-veriler">
+      <h2>2. Hangi Verileri İşliyoruz</h2>
+      <p>Yalnızca uygulamanın çalışması için gereken veriler işlenir. Reklam, profil çıkarma veya satış amacıyla veri işlenmez.</p>
+      <table>
+        <thead><tr><th>Kategori</th><th>İçerik</th><th>Zorunlu mu?</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Kimlik ve iletişim</strong></td><td>Ad, soyad, doğum tarihi, cinsiyet, e-posta adresi</td><td>Hesap için zorunlu (cinsiyet isteğe bağlı)</td></tr>
+          <tr><td><strong>Sağlık verileri</strong> (özel nitelikli)</td><td>Astım tipi ve tanı yılı; ilaçlar, kullanım şekli ve alındı/alınmadı kayıtları; semptom günlüğü ve tetikleyiciler; zirve akım (PEF) ölçümleri; ACT/C-ACT ve Mini-AQLQ sonuçları; eylem planı; egzersiz programı kayıtları ve egzersiz onayı</td><td>Uygulamanın temel işlevi için gerekli</td></tr>
+          <tr><td><strong>Konum</strong></td><td>Yalnızca profilde seçtiğiniz <strong>il ve ilçe</strong> (hava kalitesi ve polen bilgisi için). GPS / kesin konum kullanılmaz.</td><td>Kayıtta istenir</td></tr>
+          <tr><td><strong>Hekim bilgileri</strong></td><td>Hekim adı, e-posta adresi, klinik (yalnızca rapor göndermek için)</td><td>İsteğe bağlı</td></tr>
+          <tr><td><strong>Araştırma takip numarası</strong></td><td>Hekiminizin verdiği numara</td><td>İsteğe bağlı</td></tr>
+          <tr><td><strong>Onay kayıtları</strong></td><td>KVKK ve tıbbi bilgilendirme onaylarının tarihi ve onaylanan metnin sürümü</td><td>Otomatik</td></tr>
+          <tr><td><strong>Teknik veriler</strong></td><td>Bildirim için cihaz anahtarı, uygulama sürümü</td><td>Otomatik</td></tr>
+        </tbody>
+      </table>
+      <p><strong>İşlemediğimiz veriler:</strong> reklam kimliği, kesin konum, rehber, mesajlar, fotoğraflar, mikrofon, kamera.</p>
+      <p>İlaç hatırlatmaları telefonunuzda yerel olarak kurulur; hatırlatma zamanlaması sunucuya gönderilmez.</p>
+    </section>
+
+    <section id="nasil-kullaniyoruz">
+      <h2>3. İşleme Amaçları</h2>
+      <ul>
+        <li>Hesabınızı oluşturmak ve yönetmek (giriş, şifre sıfırlama).</li>
+        <li>Astım takibinizi kaydetmek; grafik, özet ve hatırlatma sunmak.</li>
+        <li>İl/ilçenize göre hava kalitesi ve polen bilgisi göstermek.</li>
+        <li>Siz istediğinizde hekiminize PDF rapor göndermek.</li>
+        <li>Araştırma takip numarası girdiyseniz, ilgili bilimsel çalışma kapsamında verilerinizin yetkili araştırmacı hekimlerce değerlendirilmesi (bkz. <a class="link" href="#arastirma">Araştırma Katılımı</a>).</li>
+        <li>Uygulamanın güvenliğini sağlamak ve hukuki yükümlülükleri yerine getirmek.</li>
+      </ul>
+    </section>
+
+    <section id="hukuki-dayanak">
+      <h2>4. Hukuki Sebepler</h2>
+      <ul>
+        <li><strong>Açık rıza (KVKK md. 6):</strong> sağlık verileriniz. Rızanız kayıt sırasında, metnin tamamı okunduktan sonra alınır.</li>
+        <li><strong>Sözleşmenin kurulması ve ifası (md. 5/2-c):</strong> kimlik ve iletişim bilgileri, hesap işlemleri.</li>
+        <li><strong>Meşru menfaat (md. 5/2-f):</strong> teknik veriler, güvenlik.</li>
+        <li><strong>Hukuki yükümlülük (md. 5/2-ç):</strong> yetkili mercilerin talepleri.</li>
+        <li><strong>Yurt dışına aktarım (md. 9):</strong> aşağıda belirtilen aktarımlar açık rızanıza dayanır.</li>
+      </ul>
+    </section>
+
+    <section id="aktarim">
+      <h2>5. Aktarım ve Üçüncü Taraf Hizmetler</h2>
+      <table>
+        <thead><tr><th>Alıcı</th><th>Ne zaman</th><th>Aktarılan veri</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Çalışmayı yürüten hekim ve araştırmacılar</strong></td><td>Yalnızca araştırma takip numarası girdiyseniz</td><td>Hesabınızdaki takip verileri (şifreli yönetim paneli üzerinden)</td></tr>
+          <tr><td><strong>Belirttiğiniz hekim</strong></td><td>Yalnızca "Hekime Rapor" ile gönderdiğinizde</td><td>Seçtiğiniz dönem ve bölümleri içeren PDF rapor</td></tr>
+          <tr><td><strong>Resend</strong> (e-posta, ABD)</td><td>Hekime rapor ve şifre sıfırlama e-postalarında</td><td>Alıcı adresi ve e-posta içeriği; hekime raporda <strong>rapor PDF'i (sağlık verisi)</strong> dahil</td></tr>
+          <tr><td><strong>Open-Meteo / IQAir</strong></td><td>Hava kalitesi ve polen sorgusu</td><td>Yalnızca il/ilçe koordinatı; kimliğinizle ilişkilendirilmez</td></tr>
+          <tr><td><strong>Firebase Cloud Messaging</strong> (Google)</td><td>Anlık bildirimlerde</td><td>Cihaz anahtarı ve bildirim metni</td></tr>
+          <tr><td><strong>Yetkili kurumlar</strong></td><td>Yasal talep halinde</td><td>Mevzuatın gerektirdiği ölçüde</td></tr>
+        </tbody>
+      </table>
+      <p>"PDF paylaş" seçeneğiyle raporu kendiniz başka bir uygulamayla (ör. WhatsApp) paylaşırsanız, bu paylaşım sizin seçtiğiniz uygulamanın koşullarına tabidir.</p>
+      <p>Verileriniz satılmaz, reklam amacıyla paylaşılmaz.</p>
+    </section>
+
+    <section id="arastirma">
+      <h2>6. Araştırma Katılımı</h2>
+      <p>Kayıtta ya da Ayarlar → Araştırma katılımı bölümünde hekiminizin verdiği takip numarasını girerseniz, hesabınız ilgili bilimsel çalışmayla eşleşir. Çalışmayı yürüten yetkili hekim ve araştırmacılar, kişiye özel hesapla girilen, şifre korumalı bir yönetim panelinden verilerinizi görüntüleyebilir ve dışa aktarabilir; panel üzerindeki her görüntüleme ve dışa aktarma kayıt altına alınır.</p>
+      <p>Bilimsel yayın ve sunumlarda yalnızca <strong>kimliksizleştirilmiş, toplu</strong> veriler kullanılır. Çalışma için ayrıca imzaladığınız bilgilendirilmiş onam formu ve etik kurul kararı geçerlidir. Çalışmadan istediğiniz zaman Ayarlar'dan ayrılabilirsiniz; ayrıldıktan sonra yeni veri çalışmaya eklenmez.</p>
+    </section>
+
+    <section id="guvenlik">
+      <h2>7. Veri Güvenliği</h2>
+      <ul>
+        <li>Tüm bağlantılar HTTPS/TLS ile şifrelidir; HSTS etkindir.</li>
+        <li>Şifreler düz metin saklanmaz; bcrypt ile özetlenir.</li>
+        <li>Oturum anahtarları 15 dakika geçerlidir; yenileme anahtarları 30 günde bir yenilenir.</li>
+        <li>Giriş uç noktaları kaba kuvvet denemelerine karşı sınırlandırılmıştır (dakikada en fazla 10 deneme).</li>
+        <li>Veritabanı internete açık değildir; yalnızca sunucu içinden erişilir. Sunucu erişimi anahtar tabanlıdır ve yetkili kişilerle sınırlıdır.</li>
+        <li>Yönetim paneli kişiye özel hesapla açılır; yeni kullanıcılar ilk girişte geçici şifrelerini değiştirmek zorundadır.</li>
+      </ul>
+    </section>
+
+    <section id="saklama">
+      <h2>8. Saklama Süresi ve Silme</h2>
+      <ul>
+        <li><strong>Hesap açık olduğu sürece</strong> verileriniz saklanır.</li>
+        <li><strong>Hesabınızı sildiğinizde</strong> (uygulamada Ayarlar → Hesap → Hesabımı Sil ya da <a class="link" href="/account-deletion.html">hesap silme sayfası</a>) verileriniz canlı sistemden hemen silinir; sunucudaki yedeklerden en geç 30 gün içinde kaldırılır.</li>
+        <li>Araştırma kapsamında daha önce kimliksizleştirilerek analize alınmış toplu veriler, etik kurul ve mevzuatın öngördüğü süre boyunca saklanabilir.</li>
+        <li>Şifre sıfırlama bağlantıları 1 saat geçerlidir.</li>
+        <li>Sunucu erişim kayıtları en fazla 14 gün saklanır.</li>
+      </ul>
+    </section>
+
+    <section id="cocuk">
+      <h2>9. Çocukların Verileri</h2>
+      <p>NefesAl, astımlı çocuklar ve aileleri için tasarlanmıştır. <strong>18 yaşından küçük</strong> kullanıcılar için hesap açma ve tüm onaylar <strong>veli veya yasal temsilci</strong> tarafından verilir. Veliler kendi hesaplarından çocuk profili ekleyerek birden fazla çocuğu takip edebilir.</p>
+    </section>
+
+    <section id="kvkk-haklar">
+      <h2>10. KVKK Madde 11 Haklarınız</h2>
+      <ul>
+        <li>Kişisel verilerinizin işlenip işlenmediğini öğrenme ve buna ilişkin bilgi talep etme</li>
+        <li>İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme</li>
+        <li>Yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme</li>
+        <li>Eksik veya yanlış işlenmişse düzeltilmesini isteme</li>
+        <li>Silinmesini veya yok edilmesini isteme ve bu işlemlerin aktarıldığı kişilere bildirilmesini isteme</li>
+        <li>Münhasıran otomatik sistemlerle analiz sonucu aleyhinize bir sonuç çıkmasına itiraz etme</li>
+        <li>Kanuna aykırı işleme nedeniyle zarara uğramanız halinde zararın giderilmesini talep etme</li>
+      </ul>
+      <p><strong>Nasıl kullanırsınız?</strong> Profil bilgilerinizi uygulamada kendiniz görüntüleyip düzeltebilirsiniz. Hesabınızı uygulamadan ya da <a class="link" href="/account-deletion.html">hesap silme sayfasından</a> silebilirsiniz. Diğer talepleriniz için kayıtlı e-posta adresinizden <a class="link" href="mailto:okandolu@gmail.com">okandolu@gmail.com</a> adresine yazın; talepler en geç 30 gün içinde sonuçlandırılır. Sonuçtan memnun kalmazsanız Kişisel Verileri Koruma Kurulu'na başvurabilirsiniz: <a class="link" href="https://www.kvkk.gov.tr">kvkk.gov.tr</a>.</p>
+    </section>
+
+    <section id="riza">
+      <h2>11. Açık Rıza ve Geri Alma</h2>
+      <p>Uygulama, kayıt sırasında bu metnin özetini değil <strong>tamamını</strong> açar; metin sonuna kadar okunmadan onay verilemez. Onayınızın tarihi ve onayladığınız metnin sürümü saklanır. Metin değişirse uygulama sizden yeniden onay ister.</p>
+      <p>Açık rızanızı dilediğiniz zaman geri alabilirsiniz. Sağlık verileri uygulamanın temel işlevi olduğu için rızanın geri alınması hesabın silinmesi anlamına gelir; bunun için hesabınızı silebilir ya da bize yazabilirsiniz.</p>
+    </section>
+
+    <section id="degisiklik">
+      <h2>12. Değişiklikler</h2>
+      <p>Bu metin yeni özellikler, yasal değişiklikler veya hizmet sağlayıcı değişiklikleri nedeniyle güncellenebilir. Önemli değişikliklerde uygulama açılışında yeni metni okumanız ve onaylamanız istenir. Sayfanın başındaki tarih ve sürüm geçerli metni gösterir.</p>
+    </section>
+
+    <section id="iletisim">
+      <h2>13. İletişim</h2>
+      <p>Gizlilik, KVKK başvuruları ve veri silme talepleri için: <a class="link" href="mailto:okandolu@gmail.com">okandolu@gmail.com</a> · <a class="link" href="/support.html">Destek sayfası</a></p>
+      <p>Genel yanıt süremiz 5 iş günü, KVKK madde 11 başvuruları için yasal süre 30 gündür.</p>
+    </section>
+
+    <section id="en" style="margin-top:48px; padding-top:32px; border-top:1px solid var(--line);">
+      <h2>English Summary</h2>
+      <p><em>Last updated: 21 October 2026 · Text version 2026-10-21</em></p>
+      <p><strong>NefesAl</strong> is an asthma tracking app for children and their parents. We process: name, birth date, gender, email; health data (asthma type, medications and dose logs, symptoms, peak flow, ACT/C-ACT and Mini-AQLQ results, action plan, exercise program logs); province/district for air-quality and pollen; optional doctor contact details and an optional research study code. No ad IDs, precise location, contacts or photos.</p>
+      <p>Health data is processed on the basis of your <strong>explicit consent</strong>, collected at sign-up only after the full notice has been opened and read to the end; the consent date and text version are stored. Data is stored on servers in Türkiye.</p>
+      <p>Data is shared only: with the study's physicians/researchers if you enter a study code (via a password-protected admin panel; publications use de-identified aggregate data only); with the doctor you choose when you send a report, delivered by <strong>Resend (USA)</strong> including the report PDF; anonymous location queries to Open-Meteo/IQAir; push tokens to Firebase; and authorities where legally required. We never sell data.</p>
+      <p>Deleting your account removes your data from the live system immediately and from backups within 30 days. Users under 18 are registered and consented by a parent or legal guardian. Contact: <a class="link" href="mailto:okandolu@gmail.com">okandolu@gmail.com</a>.</p>
+    </section>
+
+    <footer>
+      <a href="/">Ana sayfa</a> &nbsp;·&nbsp; <a href="/support.html">Destek</a> &nbsp;·&nbsp; <a href="mailto:okandolu@gmail.com">okandolu@gmail.com</a>
+      <br><br>
+      © 2026 NefesAl. Bu sayfa uygulama içindeki KVKK aydınlatma metniyle aynı içeriktedir (sürüm 2026-10-21).
+    </footer>
+
+  </div>
+</body>
+</html>

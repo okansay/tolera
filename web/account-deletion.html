@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NefesAl hesabınızı silmek için e-posta ve şifrenizi girin — hesap ve verileriniz canlı sistemden hemen silinir.">
+  <meta name="robots" content="index, follow">
+  <title>Hesap Silme — NefesAl</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand: #0B5FFF;
+      --ink: #1F2433;
+      --ink2: #4A4F5E;
+      --ink3: #7A7F8E;
+      --bg: #FAF8F5;
+      --card: #FFFFFF;
+      --line: #EAEAEF;
+      --red: #E07A6F;
+      --red-soft: #FBE5E1;
+      --green: #4FB286;
+      --green-soft: #E5F5EE;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 40px 20px 60px; }
+    header {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 32px; padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .mark {
+      width: 44px; height: 44px; background: var(--brand);
+      border-radius: 12px; display: flex; align-items: center;
+      justify-content: center; color: white; font-weight: 800; font-size: 22px;
+    }
+    h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+    h1 em { color: var(--brand); font-style: italic; }
+    h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    p.lead { color: var(--ink2); font-size: 15px; margin-bottom: 28px; }
+    p.note { color: var(--ink3); font-size: 13px; line-height: 1.55; }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; padding: 24px;
+    }
+    label {
+      display: block; font-size: 13px; font-weight: 600;
+      color: var(--ink2); margin-bottom: 6px;
+    }
+    input {
+      width: 100%; padding: 12px 14px; font-size: 15px;
+      font-family: inherit; color: var(--ink); background: var(--bg);
+      border: 1px solid var(--line); border-radius: 12px;
+      margin-bottom: 18px; transition: border-color 0.15s;
+    }
+    input:focus { outline: none; border-color: var(--brand); }
+    button {
+      width: 100%; padding: 14px; font-size: 16px; font-weight: 700;
+      font-family: inherit; color: white; background: var(--red);
+      border: none; border-radius: 12px; cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .alert {
+      padding: 14px 16px; border-radius: 12px; font-size: 14px;
+      margin-bottom: 18px; display: none;
+    }
+    .alert.error {
+      background: var(--red-soft); color: #8B3B30;
+      border: 1px solid #E5BFB9; display: block;
+    }
+    .checkmark {
+      width: 64px; height: 64px; margin: 0 auto 16px;
+      background: var(--green); border-radius: 50%; position: relative;
+    }
+    .checkmark::after {
+      content: ''; position: absolute;
+      left: 22px; top: 16px; width: 14px; height: 28px;
+      border: solid white; border-width: 0 4px 4px 0;
+      transform: rotate(45deg);
+    }
+    .success-state { text-align: center; padding: 8px 0 16px; }
+    .success-state p { color: var(--ink2); font-size: 15px; margin-bottom: 8px; }
+    .success-state h2 { color: #1F5B40; margin-top: 24px; }
+    footer {
+      margin-top: 40px; padding-top: 20px; text-align: center;
+      font-size: 13px; color: var(--ink3);
+    }
+    footer a { color: var(--brand); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="mark">N</div>
+      <h1>Nefes<em>Al.</em></h1>
+    </header>
+
+    <div id="form-state">
+      <h2>Hesabımı Sil</h2>
+      <p class="lead">
+        E-posta adresinizi ve şifrenizi girin. Onayladığınızda hesabınız
+        ve tüm verileriniz canlı sistemden hemen silinir; sunucu
+        yedeklerinden de en geç 30 gün içinde kaldırılır. Geri alınamaz.
+      </p>
+
+      <div class="card">
+        <div id="alert" class="alert"></div>
+
+        <form id="del-form">
+          <label for="email">E-posta</label>
+          <input type="email" id="email" name="email" required autocomplete="email">
+
+          <label for="password">Şifre</label>
+          <input type="password" id="password" name="password" required autocomplete="current-password">
+
+          <button type="submit" id="submit-btn">Hesabımı Sil</button>
+        </form>
+
+        <p class="note" style="margin-top: 18px;">
+          Silinen veriler: profil bilgileri, çocuk profilleri, ilaçlar ve
+          ilaç kayıtları, PEF ölçümleri, semptom günlüğü, ACT/C-ACT ve
+          Mini-AQLQ skorları, eylem planı, egzersiz kayıtları, gönderilen
+          rapor geçmişi ve onay kayıtları. Araştırma takip numarası eşleşmesi
+          kaldırılır; daha önce kimliksizleştirilerek analize alınmış toplu
+          veriler etkilenmez. Ayrıntılar:
+          <a href="/privacy.html#saklama">Gizlilik Politikası ve KVKK</a>.
+        </p>
+      </div>
+    </div>
+
+    <div id="success-state" style="display: none;" class="success-state">
+      <div class="checkmark"></div>
+      <h2>Hesabınız silindi</h2>
+      <p style="margin-top: 12px;">
+        Hesabınıza ait tüm veriler kalıcı olarak kaldırıldı.
+      </p>
+      <p style="margin-top: 18px;">
+        NefesAl'i tercih ettiğiniz için teşekkürler.
+      </p>
+    </div>
+
+    <footer>
+      <a href="/privacy.html">Gizlilik Politikası</a> ·
+      <a href="/support.html">Destek</a>
+    </footer>
+  </div>
+
+  <script>
+    const form = document.getElementById('del-form');
+    const alertEl = document.getElementById('alert');
+    const submitBtn = document.getElementById('submit-btn');
+    const formState = document.getElementById('form-state');
+    const successState = document.getElementById('success-state');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+
+    // Pre-fill the email from ?email=... in the URL so users coming in
+    // from the app's "Hesabımı Sil" link only have to type their
+    // password.
+    const params = new URLSearchParams(window.location.search);
+    const prefillEmail = params.get('email');
+    if (prefillEmail) {
+      emailInput.value = prefillEmail;
+      // Focus the password field — the email is already filled.
+      passwordInput.focus();
+    }
+
+    function showError(msg) {
+      alertEl.textContent = msg;
+      alertEl.className = 'alert error';
+    }
+    function clearAlert() {
+      alertEl.textContent = '';
+      alertEl.className = 'alert';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Siliniyor...';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch('/api/v1/auth/delete-account-immediate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+
+        if (res.ok) {
+          formState.style.display = 'none';
+          successState.style.display = 'block';
+          return;
+        }
+
+        if (res.status === 401) {
+          showError('E-posta veya şifre hatalı. Lütfen kontrol edip tekrar deneyin.');
+        } else {
+          showError('Beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+        }
+      } catch (err) {
+        showError('Bağlantı hatası. İnternet bağlantınızı kontrol edin.');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Hesabımı Sil';
+      }
+    });
+  </script>
+</body>
+</html>

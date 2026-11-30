@@ -1,0 +1,299 @@
+import uuid
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.core.ait_scoring import ALL_MED_CODES, LOCAL_CODES, SYMPTOM_CODES
+
+AllergenGroup = Literal["aero", "venom"]
+Route = Literal["scit", "slit_drops", "slit_tablet"]
+Protocol = Literal[
+    "conventional", "cluster", "rush", "ultra_rush", "preseasonal", "coseasonal", "perennial"
+]
+Phase = Literal["buildup", "maintenance", "completed", "stopped"]
+
+AERO_ALLERGENS = {
+    "d_pteronyssinus", "d_farinae", "grass_pollen", "tree_pollen", "olive", "birch",
+    "cypress", "weed_pollen", "parietaria", "ragweed", "mugwort", "alternaria",
+    "cat", "dog", "cockroach", "other",
+}
+VENOM_ALLERGENS = {"apis_mellifera", "vespula", "polistes", "vespa", "other"}
+
+
+# ─── Tedavi ───────────────────────────────────────────────────────────
+
+class CourseBase(BaseModel):
+    allergen_group: AllergenGroup
+    allergens: list[str] = Field(default_factory=list, max_length=12)
+    route: Route
+    product_name: str | None = Field(default=None, max_length=200)
+    manufacturer: str | None = Field(default=None, max_length=120)
+    protocol: Protocol | None = None
+    phase: Phase = "buildup"
+    start_date: date
+    maintenance_start_date: date | None = None
+    planned_end_date: date | None = None
+    maintenance_interval_days: int | None = Field(default=None, ge=1, le=120)
+    maintenance_dose: str | None = Field(default=None, max_length=60)
+    daily_time: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
+    prescriber_name: str | None = Field(default=None, max_length=200)
+    clinic: str | None = Field(default=None, max_length=200)
+    baseline_tryptase: float | None = Field(default=None, ge=0, le=500)
+    has_autoinjector: bool | None = None
+    autoinjector_expiry: date | None = None
+    index_reaction_grade: int | None = Field(default=None, ge=1, le=5)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class CourseCreate(CourseBase):
+    @field_validator("allergens")
+    @classmethod
+    def _codes(cls, v: list[str], info) -> list[str]:
+        allowed = AERO_ALLERGENS | VENOM_ALLERGENS
+        bad = [a for a in v if a not in allowed]
+        if bad:
+            raise ValueError(f"Bilinmeyen alerjen kodu: {', '.join(bad)}")
+        return v
+
+
+class CourseUpdate(BaseModel):
+    allergens: list[str] | None = None
+    product_name: str | None = Field(default=None, max_length=200)
+    manufacturer: str | None = Field(default=None, max_length=120)
+    protocol: Protocol | None = None
+    phase: Phase | None = None
+    maintenance_start_date: date | None = None
+    planned_end_date: date | None = None
+    end_date: date | None = None
+    stop_reason: str | None = Field(default=None, max_length=200)
+    maintenance_interval_days: int | None = Field(default=None, ge=1, le=120)
+    maintenance_dose: str | None = Field(default=None, max_length=60)
+    daily_time: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
+    prescriber_name: str | None = Field(default=None, max_length=200)
+    clinic: str | None = Field(default=None, max_length=200)
+    baseline_tryptase: float | None = Field(default=None, ge=0, le=500)
+    has_autoinjector: bool | None = None
+    autoinjector_expiry: date | None = None
+    index_reaction_grade: int | None = Field(default=None, ge=1, le=5)
+    notes: str | None = Field(default=None, max_length=2000)
+    is_active: bool | None = None
+
+
+class CourseOut(CourseBase):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    end_date: date | None = None
+    stop_reason: str | None = None
+    is_active: bool
+    created_at: datetime
+    # Hesaplanan
+    next_dose_due: datetime | None = None
+    days_on_treatment: int | None = None
+    adherence_30d: float | None = None
+
+
+# ─── Doz ──────────────────────────────────────────────────────────────
+
+class DoseCreate(BaseModel):
+    course_id: uuid.UUID
+    taken_at: datetime | None = None
+    scheduled_at: datetime | None = None
+    status: Literal["planned", "taken", "missed", "postponed"] = "taken"
+    dose_amount: str | None = Field(default=None, max_length=40)
+    dose_unit: str | None = Field(default=None, max_length=20)
+    vial: str | None = Field(default=None, max_length=60)
+    site: Literal["left_arm", "right_arm", "sublingual"] | None = None
+    administered_at_place: Literal["clinic", "home"] | None = None
+    observation_minutes: int | None = Field(default=None, ge=0, le=240)
+    precheck: dict[str, bool] | None = None
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class DoseOut(DoseCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    created_at: datetime
+
+
+# ─── Reaksiyon ────────────────────────────────────────────────────────
+
+class ReactionCreate(BaseModel):
+    course_id: uuid.UUID | None = None
+    dose_id: uuid.UUID | None = None
+    occurred_at: datetime
+    onset_minutes: int | None = Field(default=None, ge=0, le=10080)
+    symptoms: list[str] = Field(default_factory=list, max_length=40)
+    local_size_mm: int | None = Field(default=None, ge=0, le=1000)
+    duration_hours: float | None = Field(default=None, ge=0, le=720)
+    troublesome: bool = False
+    treatments: list[
+        Literal["none", "antihistamine", "steroid", "bronchodilator", "adrenaline",
+                "emergency_visit", "hospitalized", "ice_local"]
+    ] = Field(default_factory=list)
+    led_to_discontinuation: bool = False
+    notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("symptoms")
+    @classmethod
+    def _known(cls, v: list[str]) -> list[str]:
+        bad = [s for s in v if s not in SYMPTOM_CODES and s not in LOCAL_CODES]
+        if bad:
+            raise ValueError(f"Bilinmeyen belirti kodu: {', '.join(bad)}")
+        return v
+
+
+class ReactionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    course_id: uuid.UUID | None
+    dose_id: uuid.UUID | None
+    occurred_at: datetime
+    onset_minutes: int | None
+    category: str
+    symptoms: list[str]
+    local_size_mm: int | None
+    duration_hours: float | None
+    treatments: list[str]
+    led_to_discontinuation: bool
+    wao_slit_grade: int | None
+    wao_systemic_grade: int | None
+    grade_confirmed_by_doctor: bool
+    notes: str | None
+    created_at: datetime
+    urgency: str | None = None
+    grade1_subtype: str | None = None
+
+
+# ─── Günlük ───────────────────────────────────────────────────────────
+
+Score03 = int | None
+
+
+class DiaryUpsert(BaseModel):
+    entry_date: date
+    nasal_obstruction: Score03 = Field(default=None, ge=0, le=3)
+    rhinorrhea: Score03 = Field(default=None, ge=0, le=3)
+    sneezing: Score03 = Field(default=None, ge=0, le=3)
+    nasal_itching: Score03 = Field(default=None, ge=0, le=3)
+    ocular_itching: Score03 = Field(default=None, ge=0, le=3)
+    ocular_watering: Score03 = Field(default=None, ge=0, le=3)
+    asthma_symptoms: Score03 = Field(default=None, ge=0, le=3)
+    night_awakening: bool | None = None
+    meds_used: list[str] = Field(default_factory=list, max_length=20)
+    vas_global: int | None = Field(default=None, ge=0, le=100)
+    vas_nose: int | None = Field(default=None, ge=0, le=100)
+    vas_eyes: int | None = Field(default=None, ge=0, le=100)
+    vas_asthma: int | None = Field(default=None, ge=0, le=100)
+    vas_work: int | None = Field(default=None, ge=0, le=100)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("meds_used")
+    @classmethod
+    def _meds(cls, v: list[str]) -> list[str]:
+        bad = [m for m in v if m not in ALL_MED_CODES]
+        if bad:
+            raise ValueError(f"Bilinmeyen ilaç kodu: {', '.join(bad)}")
+        return sorted(set(v))
+
+
+class DiaryOut(DiaryUpsert):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    dss: float | None
+    dms: int | None
+    csms: float | None
+
+
+class DiarySummary(BaseModel):
+    days: int
+    entries: int
+    mean_dss: float | None
+    mean_dms: float | None
+    mean_csms: float | None
+    mean_vas_global: float | None
+    symptom_free_days: int
+    rescue_free_days: int
+
+
+# ─── Anket ────────────────────────────────────────────────────────────
+
+class InstrumentOut(BaseModel):
+    code: str
+    name: str
+    short_name: str
+    version: str
+    allergen_groups: list[str]
+    age_min: int
+    age_max: int
+    respondent: str
+    n_items: int
+    scale_min: int
+    scale_max: int
+    recall: str
+    higher_is_better: bool
+    frequency: str
+    license: str
+    license_holder: str
+    reference: str
+    turkish_validation: str | None
+    available: bool
+    unavailable_reason: str | None = None
+    title: str | None = None
+    instructions: str | None = None
+    items: list[dict] | None = None
+    options: list[dict] | None = None
+    last_completed_at: datetime | None = None
+
+
+class ResponseCreate(BaseModel):
+    instrument: str = Field(max_length=30)
+    course_id: uuid.UUID | None = None
+    administered_at: datetime | None = None
+    respondent: Literal["self", "caregiver", "child_with_caregiver"] = "self"
+    answers: dict[str, float]
+    timepoint: Literal["baseline", "follow_up", "season_peak", "end_of_treatment"] | None = None
+
+
+class ResponseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    instrument: str
+    instrument_version: str
+    administered_at: datetime
+    respondent: str
+    answers: dict
+    scores: dict
+    timepoint: str | None
+    course_id: uuid.UUID | None
+
+
+# ─── Sokma ────────────────────────────────────────────────────────────
+
+class StingCreate(BaseModel):
+    course_id: uuid.UUID | None = None
+    occurred_at: datetime
+    insect: Literal["honeybee", "wasp", "hornet", "unknown"] = "unknown"
+    insect_certainty: Literal["sure", "likely", "unsure"] | None = None
+    body_site: str | None = Field(default=None, max_length=60)
+    reaction: Literal["none", "local", "large_local", "systemic"]
+    symptoms: list[str] = Field(default_factory=list, max_length=40)
+    autoinjector_used: bool = False
+    emergency_visit: bool = False
+    hospitalized: bool = False
+    notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("symptoms")
+    @classmethod
+    def _known(cls, v: list[str]) -> list[str]:
+        bad = [s for s in v if s not in SYMPTOM_CODES and s not in LOCAL_CODES]
+        if bad:
+            raise ValueError(f"Bilinmeyen belirti kodu: {', '.join(bad)}")
+        return v
+
+
+class StingOut(StingCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    wao_systemic_grade: int | None
+    created_at: datetime

@@ -1,0 +1,93 @@
+name: nefestal
+description: NefesAl — Astım takip mobil uygulaması
+publish_to: 'none'
+version: 1.1.1+36
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management
+  flutter_riverpod: ^2.5.1
+
+  # Navigation
+  go_router: ^14.2.0
+
+  # HTTP
+  dio: ^5.7.0
+
+  # Local DB
+  drift: ^2.20.0
+  sqlite3_flutter_libs: ^0.5.24
+  path_provider: ^2.1.4
+  path: ^1.9.0
+
+  # Charts
+  fl_chart: ^0.69.0
+
+  # Push notifications
+  firebase_core: ^3.6.0
+  firebase_messaging: ^15.1.3
+  flutter_local_notifications: ^17.2.3
+  # Required by flutter_local_notifications.zonedSchedule for daily reminders
+  timezone: ^0.9.4
+  flutter_timezone: ^3.0.1
+
+  # i18n
+  intl: ^0.20.0
+
+  # Storage
+  shared_preferences: ^2.3.2
+  flutter_secure_storage: ^9.2.2
+
+  # Image
+  image_picker: ^1.1.2
+
+  # Utilities
+  permission_handler: ^11.3.1
+  connectivity_plus: ^6.0.5
+  flutter_svg: ^2.0.10+1
+  google_fonts: ^6.2.1
+  url_launcher: ^6.3.1
+  package_info_plus: ^8.0.2
+  vibration: ^2.0.1
+  share_plus: ^12.0.2
+  # Egzersiz yönergelerinin kayıtlı sesleri (assets/voice)
+  audioplayers: ^6.1.0
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.1
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  drift_dev: ^2.20.0
+  build_runner: ^2.4.13
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/icons/brand_mark.png
+    - assets/icons/brand_lungs.png
+    - assets/data/
+    - assets/voice/
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

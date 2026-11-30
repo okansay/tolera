@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NefesAl destek sayfası — sıkça sorulan sorular, iletişim ve hesap silme.">
+  <meta name="robots" content="index, follow">
+  <title>Destek — NefesAl</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand: #0B5FFF;
+      --brand-soft: #E8F0FF;
+      --ink: #1F2433;
+      --ink2: #4A4F5E;
+      --ink3: #7A7F8E;
+      --bg: #FAF8F5;
+      --card: #FFFFFF;
+      --line: #EAEAEF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    header .mark {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      background: var(--brand);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 800;
+      font-size: 22px;
+    }
+    header h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    header h1 em {
+      color: var(--brand);
+      font-style: italic;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 36px;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-top: 20px;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+    p, li { color: var(--ink2); font-size: 15px; margin-bottom: 12px; }
+    a { color: var(--brand); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    .cta {
+      display: inline-block;
+      background: var(--brand);
+      color: white !important;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .cta:hover { text-decoration: none; opacity: 0.92; }
+    .lang-toggle {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      font-size: 13px;
+      color: var(--ink3);
+    }
+    .lang-toggle a { color: var(--ink3); margin-left: 8px; }
+    .lang-toggle a.active { color: var(--brand); font-weight: 600; }
+    [lang-section] { display: none; }
+    [lang-section].active { display: block; }
+    footer {
+      margin-top: 60px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink3);
+      text-align: center;
+    }
+    footer a { color: var(--brand); }
+  </style>
+</head>
+<body>
+  <div class="lang-toggle">
+    <a href="#" onclick="setLang('tr'); return false;" class="active" id="lang-tr">TR</a>
+    <a href="#" onclick="setLang('en'); return false;" id="lang-en">EN</a>
+  </div>
+  <div class="wrap">
+    <header>
+      <div class="mark">N</div>
+      <h1>Nefes<em>Al.</em></h1>
+    </header>
+
+    <!-- ─── TR ─────────────────────────────────────────────────── -->
+    <div lang-section="tr" class="active">
+      <h2>Destek</h2>
+      <p>NefesAl ile ilgili sorunun mu var ya da bir özellik mi öneriyorsun?
+        Aşağıdan en hızlı şekilde ulaşabilirsin.</p>
+
+      <div class="card">
+        <h3>E-posta ile İletişim</h3>
+        <p>Tüm soru, sorun ve önerileriniz için en hızlı yanıt aldığınız kanal:</p>
+        <p><a class="cta" href="mailto:okandolu@gmail.com?subject=NefesAl%20Destek">okandolu@gmail.com</a></p>
+        <p style="font-size: 13px; color: var(--ink3); margin-top: 14px;">
+          E-postanıza genellikle 24 saat içinde dönüyoruz. Hata bildirirken
+          uygulamanın sürümünü ve telefon modelini eklemeniz çok yardımcı olur.
+        </p>
+      </div>
+
+      <h2>Sıkça Sorulan Sorular</h2>
+
+      <div class="card">
+        <h3>Bildirimler gelmiyor. Ne yapmalıyım?</h3>
+        <p>
+          1. <strong>Ayarlar → Bildirimler</strong>'de bildirim açma anahtarının
+          açık olduğundan emin olun.<br>
+          2. iPhone Ayarlar → Bildirimler → NefesAl'de bildirimlere izin
+          verilmiş olmalı.<br>
+          3. Android'de pil tasarrufu uygulamanızın uyumasını engelliyor
+          olabilir — uygulamayı pil optimizasyonundan hariç tutun.<br>
+          4. İlaç hatırlatıcısı için <strong>tam alarm</strong> izninin
+          verildiğinden emin olun (Android 14+ için).
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>PEF değeri nasıl ölçülür?</h3>
+        <p>
+          PEF (Peak Expiratory Flow) ölçümü için fiziksel bir peak flow metre
+          cihazı gerekir. Sabah ve akşam ölçüm yapın, en yüksek üç değerinizden
+          en yükseğini uygulamaya kaydedin. Doktorunuz size kişisel en iyi
+          (personal best) değerinizi söyleyecektir.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>ACT skoru nedir?</h3>
+        <p>
+          ACT (Asthma Control Test) klinik geçerliliği kanıtlanmış 5 soruluk
+          standart bir astım kontrol skalasıdır. Skor:
+        </p>
+        <ul style="margin-left: 18px;">
+          <li><strong>25:</strong> Tam kontrol</li>
+          <li><strong>20-24:</strong> İyi kontrol</li>
+          <li><strong>16-19:</strong> Kısmi kontrol</li>
+          <li><strong>5-15:</strong> Kontrolsüz — hekime başvurun</li>
+        </ul>
+        <p>Çocuklar için <strong>C-ACT</strong> versiyonu mevcuttur.</p>
+      </div>
+
+      <div class="card">
+        <h3>Verilerimi nereye kaydediyorsunuz?</h3>
+        <p>
+          Tüm verileriniz Türkiye'deki sunucumuzda, şifreli (HTTPS) bağlantıyla
+          ve KVKK'ya uygun şekilde saklanır; satılmaz, reklam için kullanılmaz.
+          Yalnızca sizin istediğiniz durumlarda paylaşılır: hekiminize rapor
+          gönderdiğinizde ve araştırma takip numarası girdiyseniz çalışmayı
+          yürüten hekimlerle. Ayrıntılar: <a href="/privacy.html">Gizlilik Politikası ve KVKK</a>.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Hesabımı nasıl silerim?</h3>
+        <p>
+          Uygulamada <strong>Ayarlar → Hesap → Hesabımı Sil</strong>'e
+          basabilir veya doğrudan
+          <a href="/account-deletion.html">hesap silme formunu</a>
+          kullanabilirsiniz. Verileriniz canlı sistemden hemen, yedeklerden
+          en geç 30 gün içinde silinir.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Uygulamayı doktoruma nasıl önerebilirim?</h3>
+        <p>
+          <strong>Hekime Rapor</strong> ekranından seçtiğiniz dönemi (7 gün –
+          1 yıl) ve bölümleri (ACT/C-ACT, Mini-AQLQ, ilaç uyumu, semptomlar,
+          PEF, egzersiz) içeren PDF raporu hekiminizin e-postasına
+          gönderebilir ya da "PDF paylaş" ile WhatsApp vb. üzerinden
+          iletebilirsiniz. Doktorunuz uygulamayı incelemek isterse bu
+          sayfanın bağlantısını paylaşabilirsiniz.
+        </p>
+      </div>
+
+      <h2>Önemli Uyarı</h2>
+      <p>
+        NefesAl tıbbi tavsiye, teşhis veya tedavi yerine geçmez. Acil
+        semptomlarınız varsa 112'yi arayın veya en yakın sağlık kuruluşuna
+        başvurun. Tüm tedavi kararları hekiminiz ile birlikte verilmelidir.
+      </p>
+    </div>
+
+    <!-- ─── EN ─────────────────────────────────────────────────── -->
+    <div lang-section="en">
+      <h2>Support</h2>
+      <p>Need help with NefesAl or want to suggest a feature? Reach us
+        through the channels below.</p>
+
+      <div class="card">
+        <h3>Email Support</h3>
+        <p>Fastest way to get a response — usually within 24 hours.</p>
+        <p><a class="cta" href="mailto:okandolu@gmail.com?subject=NefesAl%20Support">okandolu@gmail.com</a></p>
+        <p style="font-size: 13px; color: var(--ink3); margin-top: 14px;">
+          When reporting a bug, please include your app version and phone
+          model — it helps us reproduce the issue.
+        </p>
+      </div>
+
+      <h2>Frequently Asked Questions</h2>
+
+      <div class="card">
+        <h3>Notifications aren't coming through. What should I do?</h3>
+        <p>
+          1. In <strong>Settings → Notifications</strong>, make sure the
+          notification toggle is on.<br>
+          2. On iPhone: Settings → Notifications → NefesAl must have
+          notifications enabled.<br>
+          3. On Android: your battery-saver app may be putting NefesAl to
+          sleep. Exclude the app from battery optimization.<br>
+          4. For medication reminders, ensure the <strong>exact alarms</strong>
+          permission is granted (required on Android 14+).
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>How do I measure PEF?</h3>
+        <p>
+          You need a physical peak flow meter. Measure in the morning and
+          evening, take three readings, and log the highest one. Your doctor
+          will tell you your personal best value.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>What is the ACT score?</h3>
+        <p>
+          ACT (Asthma Control Test) is a clinically validated 5-question
+          asthma-control scale. Score:
+        </p>
+        <ul style="margin-left: 18px;">
+          <li><strong>25:</strong> Total control</li>
+          <li><strong>20-24:</strong> Well-controlled</li>
+          <li><strong>16-19:</strong> Partial control</li>
+          <li><strong>5-15:</strong> Uncontrolled — consult your doctor</li>
+        </ul>
+        <p>A child version (<strong>C-ACT</strong>) is also available.</p>
+      </div>
+
+      <div class="card">
+        <h3>Where is my data stored?</h3>
+        <p>
+          Your data is stored on our server in Türkiye over encrypted (HTTPS)
+          connections, in line with KVKK. It is never sold or used for ads.
+          It is shared only when you choose: when you send a report to your
+          doctor, and with the study's physicians if you enter a research
+          study code. Details: <a href="/privacy.html">Privacy Policy</a>.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>How do I delete my account?</h3>
+        <p>
+          In the app: <strong>Settings → Account → Delete My Account</strong>,
+          or use the <a href="/account-deletion.html">account deletion form</a>
+          directly. Data is removed from the live system immediately and
+          from backups within 30 days.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Can I share NefesAl with my doctor?</h3>
+        <p>
+          The <strong>Doctor Report</strong> screen emails a PDF covering the
+          period (7 days – 1 year) and sections you choose, or lets you share
+          the PDF via WhatsApp and other apps. You can also share this
+          support page link with your doctor.
+        </p>
+      </div>
+
+      <h2>Important Disclaimer</h2>
+      <p>
+        NefesAl is not a substitute for medical advice, diagnosis, or
+        treatment. In case of acute symptoms, call your local emergency
+        number or go to the nearest health facility. All treatment decisions
+        should be made together with your doctor.
+      </p>
+    </div>
+
+    <footer>
+      © 2026 NefesAl ·
+      <a href="/privacy.html">Gizlilik</a> ·
+      <a href="/account-deletion.html">Hesap Silme</a>
+    </footer>
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.querySelectorAll('[lang-section]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('lang-section') === lang);
+      });
+      document.getElementById('lang-tr').classList.toggle('active', lang === 'tr');
+      document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+    }
+  </script>
+</body>
+</html>

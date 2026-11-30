@@ -1,0 +1,88 @@
+# Tolera üretim yığını — ait.turkpediatri.com
+#
+# Aynı VPS'teki diğer projelerden tamamen yalıtılmıştır:
+#   • Tüm konteyner, ağ ve birim adları `tolera_` önekli
+#   • Postgres ve Redis host'a port açmaz; yalnızca tolera_net içinden erişilir
+#   • API yalnızca 127.0.0.1:${TOLERA_API_PORT} üzerinde dinler; host nginx vekil sunucu olur
+#   • Ortam değişkenleri /etc/tolera/tolera.env dosyasından (repo dışında) okunur
+#
+# Dağıtım ops/deploy.sh ile otomatik yapılır; elle:
+#   docker compose -f docker-compose.prod.yml --env-file /etc/tolera/tolera.env up -d --build
+
+name: tolera
+
+x-backend: &backend
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  image: tolera-backend:latest
+  env_file: /etc/tolera/tolera.env
+  restart: unless-stopped
+  networks: [tolera_net]
+
+services:
+  api:
+    <<: *backend
+    container_name: tolera_api
+    command: gunicorn app.main:app -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 --timeout 60
+    ports:
+      - "127.0.0.1:${TOLERA_API_PORT:-8095}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *backend
+    container_name: tolera_worker
+    command: celery -A app.worker worker --loglevel=info --concurrency=1
+    depends_on: [redis, postgres]
+
+  beat:
+    <<: *backend
+    container_name: tolera_beat
+    command: celery -A app.worker beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    depends_on: [redis]
+
+  postgres:
+    container_name: tolera_postgres
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tolera}
+      POSTGRES_USER: ${POSTGRES_USER:-tolera}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+    volumes:
+      - tolera_pg_data:/var/lib/postgresql/data
+    expose: ["5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tolera}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    networks: [tolera_net]
+
+  redis:
+    container_name: tolera_redis
+    image: redis:7-alpine
+    volumes:
+      - tolera_redis_data:/data
+    expose: ["6379"]
+    restart: unless-stopped
+    networks: [tolera_net]
+
+volumes:
+  tolera_pg_data:
+    name: tolera_pg_data
+  tolera_redis_data:
+    name: tolera_redis_data
+
+networks:
+  tolera_net:
+    name: tolera_net

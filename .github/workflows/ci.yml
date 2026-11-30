@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tolera
+          POSTGRES_PASSWORD: tolera
+          POSTGRES_DB: tolera_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tolera" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://tolera:tolera@localhost:5432/tolera_test
+      JWT_SECRET_KEY: ci_only_secret
+      APP_ENV: test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install poetry==1.8.4 && poetry config virtualenvs.create false && poetry install --no-root --no-interaction
+      - name: Migration kontrolü
+        run: alembic upgrade head && alembic check
+      - name: Testler
+        run: pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      # Flutter uygulaması Tolera'ya dönüştürülene kadar web derlemesi yayınlanmaz
+      - id: gate
+        run: if [ -f flutter_app/.tolera-ready ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: subosito/flutter-action@v2
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          flutter-version: "3.41.9"
+          channel: stable
+          cache: true
+      - name: Flutter web derle
+        if: steps.gate.outputs.ready == 'true'
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter build web --release --base-href / \
+            --dart-define=API_BASE_URL=https://ait.turkpediatri.com
+      - name: web-dist dalına yayınla
+        if: steps.gate.outputs.ready == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          cd flutter_app/build/web
+          git init -q -b web-dist
+          git config user.name "tolera-ci"
+          git config user.email "ci@users.noreply.github.com"
+          echo "${GITHUB_SHA}" > BUILD_COMMIT
+          git add -A
+          git commit -q -m "web build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" web-dist

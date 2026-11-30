@@ -1,0 +1,12 @@
+# Run: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/icons/app_icon.png"   # 1024x1024 PNG — gülen akciğer ikonu
+  min_sdk_android: 24
+  remove_alpha_ios: true
+  background_color_ios: "#A3E8F4"
+  adaptive_icon_background: "#A3E8F4"
+  adaptive_icon_foreground: "assets/icons/app_icon_foreground.png"
+  web:
+    generate: false

@@ -1,0 +1,283 @@
+"""Hekime AİT takip raporu (ReportLab, Türkçe karakterler için DejaVu Sans)."""
+import io
+import logging
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from statistics import mean
+from xml.sax.saxutils import escape as _esc
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import cm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core import instruments as ins
+from app.core.ait_scoring import LOCAL_CODES, SYMPTOM_CODES
+from app.db.models.ait import (
+    AitCourse,
+    AitDose,
+    AitReaction,
+    DiaryEntry,
+    QuestionnaireResponse,
+    StingEvent,
+)
+from app.db.models.medication import Medication
+from app.db.models.profile import Profile
+
+log = logging.getLogger(__name__)
+_FONT: str | None = None
+
+ROUTE = {"scit": "Subkutan (SCIT)", "slit_drops": "Dil altı damla", "slit_tablet": "Dil altı tablet"}
+PHASE = {"buildup": "Doz artırma", "maintenance": "İdame", "completed": "Tamamlandı",
+         "stopped": "Bırakıldı"}
+GROUP = {"aero": "Aeroalerjen", "venom": "Venom"}
+CATEGORY = {"local_slit": "Lokal (SLIT)", "local_scit": "Lokal (enjeksiyon yeri)",
+            "large_local": "Büyük lokal (>10 cm)", "systemic": "Sistemik"}
+INSECT = {"honeybee": "Bal arısı", "wasp": "Yaban arısı", "hornet": "Eşek arısı",
+          "unknown": "Bilinmiyor"}
+STING_REACTION = {"none": "Reaksiyon yok", "local": "Lokal", "large_local": "Büyük lokal",
+                  "systemic": "Sistemik"}
+
+
+def _font() -> str:
+    global _FONT
+    if _FONT:
+        return _FONT
+    for path in ("app/templates/fonts/DejaVuSans.ttf",
+                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        try:
+            pdfmetrics.registerFont(TTFont("DejaVuSans", path))
+            pdfmetrics.registerFont(TTFont("DejaVuSans-Bold", path.replace(".ttf", "-Bold.ttf")))
+            _FONT = "DejaVuSans"
+            return _FONT
+        except Exception:  # noqa: BLE001
+            continue
+    _FONT = "Helvetica"
+    return _FONT
+
+
+def _avg(xs):
+    xs = [x for x in xs if x is not None]
+    return round(mean(xs), 2) if xs else None
+
+
+def _fmt(v, nd=2):
+    return "—" if v is None else (f"{v:.{nd}f}" if isinstance(v, float) else str(v))
+
+
+def _table(rows, font, widths=None):
+    t = Table(rows, hAlign="LEFT", colWidths=widths, repeatRows=1)
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EEF2F7")),
+        ("FONTNAME", (0, 0), (-1, -1), font),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#D9DEE7")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    return t
+
+
+async def build_pdf_for_user(
+    db: AsyncSession, user_id: uuid.UUID, date_from: date, date_to: date, include: list[str]
+) -> bytes:
+    font = _font()
+    bold = "DejaVuSans-Bold" if font == "DejaVuSans" else "Helvetica-Bold"
+    ss = getSampleStyleSheet()
+    title = ParagraphStyle("t", parent=ss["Title"], fontName=bold, fontSize=18,
+                           textColor=colors.HexColor("#0F4C5C"))
+    h2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName=bold, fontSize=12.5,
+                        textColor=colors.HexColor("#1F2433"), spaceBefore=10)
+    body = ParagraphStyle("b", parent=ss["BodyText"], fontName=font, fontSize=9.5, leading=13)
+    small = ParagraphStyle("s", parent=body, fontSize=8, textColor=colors.HexColor("#555B66"))
+
+    t0 = datetime.combine(date_from, datetime.min.time(), timezone.utc)
+    t1 = datetime.combine(date_to, datetime.max.time(), timezone.utc)
+
+    profile = await db.scalar(select(Profile).where(Profile.user_id == user_id))
+    name = f"{profile.first_name} {profile.last_name}" if profile else "Hasta"
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=1.8 * cm, rightMargin=1.8 * cm,
+                            topMargin=1.6 * cm, bottomMargin=1.6 * cm,
+                            title="Tolera AİT Takip Raporu", author="Tolera")
+    s: list = [Paragraph("Tolera — Alerjen İmmünoterapisi Takip Raporu", title), Spacer(1, 6)]
+    s.append(Paragraph(f"<b>Hasta:</b> {_esc(name)}"
+                       + (f" · <b>Doğum tarihi:</b> {profile.birth_date:%d.%m.%Y}" if profile else ""),
+                       body))
+    s.append(Paragraph(f"<b>Rapor aralığı:</b> {date_from:%d.%m.%Y} – {date_to:%d.%m.%Y} · "
+                       f"<b>Oluşturulma:</b> {datetime.now():%d.%m.%Y %H:%M}", body))
+    s.append(Paragraph("Veriler hasta/ebeveyn beyanıdır. Reaksiyon dereceleri belirti işaretlerinden "
+                       "otomatik önerilmiştir; hekim değerlendirmesi esastır.", small))
+
+    courses = (await db.execute(
+        select(AitCourse).where(AitCourse.user_id == user_id).order_by(AitCourse.start_date)
+    )).scalars().all()
+
+    if "courses" in include:
+        s.append(Paragraph("İmmünoterapi tedavileri", h2))
+        if courses:
+            rows = [["Grup / alerjen", "Ürün", "Yol / protokol", "Faz", "Başlangıç", "Plan. bitiş"]]
+            for c in courses:
+                rows.append([
+                    Paragraph(f"{GROUP.get(c.allergen_group)}: {_esc(', '.join(c.allergens))}", small),
+                    Paragraph(_esc(c.product_name or "—"), small),
+                    Paragraph(f"{ROUTE.get(c.route, c.route)}<br/>{_esc(c.protocol or '')}", small),
+                    PHASE.get(c.phase, c.phase),
+                    f"{c.start_date:%d.%m.%Y}",
+                    f"{c.planned_end_date:%d.%m.%Y}" if c.planned_end_date else "—",
+                ])
+            s.append(_table(rows, font, [4.2 * cm, 3.4 * cm, 3.2 * cm, 2 * cm, 2 * cm, 2 * cm]))
+            for c in courses:
+                if c.allergen_group == "venom":
+                    s.append(Paragraph(
+                        f"Venom: bazal triptaz {_fmt(c.baseline_tryptase, 1)} µg/L · "
+                        f"tedavi öncesi en ağır reaksiyon WAO {_fmt(c.index_reaction_grade)} · "
+                        f"otoenjektör {'var' if c.has_autoinjector else 'yok/bildirilmedi'}"
+                        + (f" (SKT {c.autoinjector_expiry:%d.%m.%Y})" if c.autoinjector_expiry else ""),
+                        small))
+        else:
+            s.append(Paragraph("Kayıtlı tedavi yok.", body))
+
+    if "adherence" in include and courses:
+        s.append(Paragraph("Doz uyumu", h2))
+        doses = (await db.execute(
+            select(AitDose).where(AitDose.user_id == user_id,
+                                  AitDose.taken_at.between(t0, t1) | AitDose.scheduled_at.between(t0, t1))
+        )).scalars().all()
+        rows = [["Tedavi", "Uygulanan", "Atlanan", "Uyum / son doz"]]
+        span = (date_to - date_from).days + 1
+        for c in courses:
+            cd = [d for d in doses if d.course_id == c.id]
+            taken = [d for d in cd if d.status == "taken"]
+            missed = [d for d in cd if d.status == "missed"]
+            if c.route == "scit":
+                last = max((d.taken_at for d in taken if d.taken_at), default=None)
+                extra = f"son: {last:%d.%m.%Y}" if last else "—"
+            else:
+                start = max(c.start_date, date_from)
+                days = (min(date_to, c.end_date or date_to) - start).days + 1
+                tdays = len({d.taken_at.date() for d in taken if d.taken_at})
+                extra = f"%{round(tdays / days * 100)} ({tdays}/{days} gün)" if days > 0 else "—"
+            rows.append([Paragraph(_esc(c.product_name or ROUTE.get(c.route, "")), small),
+                         str(len(taken)), str(len(missed)), extra])
+        s.append(_table(rows, font, [7 * cm, 2.5 * cm, 2.5 * cm, 5 * cm]))
+        if span > 0:
+            s.append(Spacer(1, 2))
+
+    if "diary" in include:
+        s.append(Paragraph("Semptom–ilaç günlüğü (EAACI CSMS, MASK-air VAS)", h2))
+        entries = (await db.execute(
+            select(DiaryEntry).where(DiaryEntry.user_id == user_id,
+                                     DiaryEntry.entry_date.between(date_from, date_to))
+            .order_by(DiaryEntry.entry_date)
+        )).scalars().all()
+        if entries:
+            s.append(Paragraph(
+                f"Kayıt günü: <b>{len(entries)}</b> / {(date_to - date_from).days + 1} · "
+                f"ort. dSS {_fmt(_avg([e.dss for e in entries]))} (0–3) · "
+                f"ort. dMS {_fmt(_avg([e.dms for e in entries]))} (0–3) · "
+                f"<b>ort. CSMS {_fmt(_avg([e.csms for e in entries]))}</b> (0–6) · "
+                f"ort. VAS genel {_fmt(_avg([e.vas_global for e in entries]), 0)}/100 · "
+                f"belirtisiz gün {sum(1 for e in entries if e.dss == 0)} · "
+                f"ilaçsız gün {sum(1 for e in entries if (e.dms or 0) == 0)}", body))
+            # Haftalık özet
+            weeks: dict[date, list[DiaryEntry]] = {}
+            for e in entries:
+                wk = e.entry_date - timedelta(days=e.entry_date.weekday())
+                weeks.setdefault(wk, []).append(e)
+            rows = [["Hafta", "Gün", "dSS", "dMS", "CSMS", "VAS genel", "VAS burun", "VAS göz"]]
+            for wk, es in sorted(weeks.items()):
+                rows.append([f"{wk:%d.%m.%Y}", str(len(es)), _fmt(_avg([e.dss for e in es])),
+                             _fmt(_avg([e.dms for e in es])), _fmt(_avg([e.csms for e in es])),
+                             _fmt(_avg([e.vas_global for e in es]), 0),
+                             _fmt(_avg([e.vas_nose for e in es]), 0),
+                             _fmt(_avg([e.vas_eyes for e in es]), 0)])
+            s.append(_table(rows, font))
+        else:
+            s.append(Paragraph("Bu dönemde günlük kaydı yok.", body))
+
+    if "reactions" in include:
+        s.append(Paragraph("Yan etkiler (WAO 2013 SLIT lokal / WAO 2024 sistemik)", h2))
+        rx = (await db.execute(
+            select(AitReaction).where(AitReaction.user_id == user_id,
+                                      AitReaction.occurred_at.between(t0, t1))
+            .order_by(AitReaction.occurred_at)
+        )).scalars().all()
+        if rx:
+            rows = [["Tarih", "Tür", "Derece", "Başlangıç", "Belirtiler", "Tedavi"]]
+            for r in rx:
+                labels = [SYMPTOM_CODES[x][2] if x in SYMPTOM_CODES else LOCAL_CODES.get(x, x)
+                          for x in r.symptoms]
+                grade = (f"WAO {r.wao_systemic_grade}" if r.wao_systemic_grade
+                         else (f"SLIT {r.wao_slit_grade}" if r.wao_slit_grade else "—"))
+                if r.local_size_mm:
+                    grade += f" · {r.local_size_mm} mm"
+                rows.append([f"{r.occurred_at:%d.%m.%Y %H:%M}", CATEGORY.get(r.category, r.category),
+                             grade, f"{r.onset_minutes} dk" if r.onset_minutes is not None else "—",
+                             Paragraph(_esc("; ".join(labels)), small),
+                             Paragraph(_esc(", ".join(r.treatments)), small)])
+            s.append(_table(rows, font, [2.6 * cm, 2.8 * cm, 2 * cm, 1.8 * cm, 5 * cm, 2.6 * cm]))
+        else:
+            s.append(Paragraph("Bu dönemde yan etki kaydı yok.", body))
+
+    if "questionnaires" in include:
+        s.append(Paragraph("Ölçekler", h2))
+        qs = (await db.execute(
+            select(QuestionnaireResponse).where(QuestionnaireResponse.user_id == user_id,
+                                                QuestionnaireResponse.administered_at <= t1)
+            .order_by(QuestionnaireResponse.instrument, QuestionnaireResponse.administered_at)
+        )).scalars().all()
+        if qs:
+            rows = [["Ölçek", "Tarih", "Toplam", "Alt skorlar", "Yorum yönü"]]
+            for q in qs:
+                inst = ins.CATALOG.get(q.instrument)
+                sub = {k: v for k, v in q.scores.items() if k not in ("total",)}
+                rows.append([inst.short_name if inst else q.instrument,
+                             f"{q.administered_at:%d.%m.%Y}", _fmt(q.scores.get("total")),
+                             Paragraph(_esc(", ".join(f"{k}: {v}" for k, v in sub.items())), small),
+                             "yüksek = iyi" if inst and inst.higher_is_better else "düşük = iyi"])
+            s.append(_table(rows, font, [2.6 * cm, 2.2 * cm, 1.8 * cm, 7.4 * cm, 2.6 * cm]))
+        else:
+            s.append(Paragraph("Ölçek yanıtı yok.", body))
+
+    if "stings" in include and any(c.allergen_group == "venom" for c in courses):
+        s.append(Paragraph("Arazi sokmaları", h2))
+        st = (await db.execute(
+            select(StingEvent).where(StingEvent.user_id == user_id,
+                                     StingEvent.occurred_at.between(t0, t1))
+            .order_by(StingEvent.occurred_at)
+        )).scalars().all()
+        if st:
+            rows = [["Tarih", "Böcek", "Reaksiyon", "WAO", "Otoenjektör", "Acil"]]
+            for x in st:
+                rows.append([f"{x.occurred_at:%d.%m.%Y}", INSECT.get(x.insect, x.insect),
+                             STING_REACTION.get(x.reaction, x.reaction), _fmt(x.wao_systemic_grade),
+                             "evet" if x.autoinjector_used else "hayır",
+                             "evet" if x.emergency_visit else "hayır"])
+            s.append(_table(rows, font))
+        else:
+            s.append(Paragraph("Bu dönemde sokma bildirilmedi.", body))
+
+    if "medications" in include:
+        meds = (await db.execute(
+            select(Medication).where(Medication.user_id == user_id, Medication.is_active.is_(True))
+        )).scalars().all()
+        if meds:
+            s.append(Paragraph("Semptomatik / eşlik eden ilaçlar", h2))
+            rows = [["İlaç", "Doz", "Kullanım"]]
+            for m in meds:
+                rows.append([Paragraph(_esc(m.name), small), _esc(m.dose or "—"),
+                             {"regular": "Düzenli", "as_needed": "Gerektiğinde",
+                              "both": "Düzenli + gerektiğinde"}.get(m.usage or "", "—")])
+            s.append(_table(rows, font, [8 * cm, 4 * cm, 5 * cm]))
+
+    s.append(Spacer(1, 10))
+    s.append(Paragraph("Bu rapor Tolera uygulamasında hasta tarafından oluşturulmuştur "
+                       "(ait.turkpediatri.com). Tanı ve tedavi kararı yerine geçmez.", small))
+    doc.build(s)
+    return buf.getvalue()

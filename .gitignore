@@ -1,0 +1,105 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.Python
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Flutter / Dart
+flutter_app/.dart_tool/
+flutter_app/.flutter-plugins
+flutter_app/.flutter-plugins-dependencies
+flutter_app/.packages
+flutter_app/.pub-cache/
+flutter_app/.pub/
+flutter_app/build/
+flutter_app/ios/Pods/
+flutter_app/ios/Podfile.lock
+flutter_app/ios/.symlinks/
+flutter_app/ios/Flutter/Flutter.framework
+flutter_app/ios/Flutter/Generated.xcconfig
+flutter_app/android/.gradle/
+flutter_app/android/local.properties
+# Note: GoogleService-Info.plist and google-services.json are COMMITTED.
+# Per Firebase docs they contain only non-secret client identifiers
+# scoped to the bundle ID — safe to ship and required by CI (Codemagic
+# can't build iOS without GoogleService-Info.plist in the repo).
+flutter_app/lib/firebase_options.dart
+flutter_app/coverage/
+
+# Generated
+*.g.dart
+*.freezed.dart
+*.gen.dart
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+
+# Docker
+postgres-data/
+redis-data/
+
+# CI artefacts
+*.ipa
+*.apk
+*.aab
+
+# Keys (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+service-account-key.json
+firebase-adminsdk-*.json
+# Android release signing passwords — keys live outside the repo.
+flutter_app/android/key.properties
+flutter_app/android/keys/
+# Apple .p8 download cache (we keep these under Downloads, not in repo)
+apple-keys/
+
+# Logs
+*.log
+
+# OS
+Thumbs.db
+desktop.ini
+
+# Editor / tooling temp files (claude-code crash recovery, autosave, etc.)
+*.tmp
+*.tmp.*
+
+# Node — store-assets-gen + any other Node tooling
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Store-asset outputs (generated, regeneratable from scripts)
+store-assets/
+flutter_app/store-assets/
+
+# Local prod bundle output (we ship via Downloads/, not the repo)
+nefestal-play-store/
+
+# Flutter localization generated files
+flutter_app/lib/l10n/generated/
+

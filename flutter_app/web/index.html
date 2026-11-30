@@ -4,125 +4,52 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="NefesAl — Astım takip uygulaması">
+  <meta name="description" content="Tolera — Alerjen immünoterapisi takip uygulaması">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="NefesAl">
-  <meta name="theme-color" content="#0B5FFF">
-  <!-- Uygulama ikonu (gülen akciğer) — iOS/Android ile aynı görsel -->
+  <meta name="apple-mobile-web-app-title" content="Tolera">
+  <meta name="theme-color" content="#0F766E">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
-  <title>NefesAl</title>
+  <title>Tolera</title>
   <style>
-    body { margin: 0; padding: 0; background: #FAF8F5; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body { margin: 0; padding: 0; background: #FAF8F5; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
     #splash {
       position: fixed; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; background: #FAF8F5;
       transition: opacity 0.4s ease; z-index: 100;
     }
     #splash.hidden { opacity: 0; pointer-events: none; }
-    /* Concentric rings behind the mark — keeps the pre-load and the in-app
-       splash visually identical so the user never sees a "before/after"
-       flash when Flutter takes over. */
-    #splash .rings {
-      position: absolute; inset: 0; display: flex; align-items: center;
-      justify-content: center; pointer-events: none;
-    }
-    #splash .ring {
-      position: absolute; border: 1px solid #0B5FFF; border-radius: 50%;
-    }
-    #splash .ring.r1 { width: 40vmin;  height: 40vmin;  opacity: 0.18; }
-    #splash .ring.r2 { width: 60vmin;  height: 60vmin;  opacity: 0.13; }
-    #splash .ring.r3 { width: 80vmin;  height: 80vmin;  opacity: 0.09; }
-    #splash .ring.r4 { width: 100vmin; height: 100vmin; opacity: 0.06; }
-    #splash .mark {
-      width: 116px; height: 116px;
-      filter: drop-shadow(0 14px 28px rgba(11, 95, 255, 0.24));
-      position: relative; z-index: 1;
-    }
-    #splash .name {
-      font-size: 36px; font-weight: 800; color: #1F2433;
-      margin-top: 28px; letter-spacing: -1.2px; line-height: 1;
-      position: relative; z-index: 1;
-    }
-    #splash .name .accent { color: #0B5FFF; font-style: italic; }
-    #splash .tag {
-      font-size: 13px; font-weight: 700; color: #7A7F8E;
-      letter-spacing: 2.2px; margin-top: 10px; text-transform: uppercase;
-      position: relative; z-index: 1;
-    }
+    #splash img { width: 112px; height: 112px; filter: drop-shadow(0 14px 28px rgba(15, 118, 110, 0.25)); }
+    #splash .name { font-size: 34px; font-weight: 800; color: #0F766E; margin-top: 22px; letter-spacing: -1px; }
+    #splash .name span { color: #14B8A6; }
+    #splash .tag { font-size: 12px; font-weight: 700; color: #7A7F8E; letter-spacing: 2px; margin-top: 8px; text-transform: uppercase; }
   </style>
 </head>
 <body>
   <div id="splash">
-    <div class="rings">
-      <div class="ring r1"></div>
-      <div class="ring r2"></div>
-      <div class="ring r3"></div>
-      <div class="ring r4"></div>
-    </div>
-    <!--
-      Inline SVG mark — matches lib/presentation/widgets/common/brand_mark.dart
-      glyph for glyph: squircle path, diagonal brand gradient, top-left
-      shine, three breath waves (back/mid/front), breath particle.
-    -->
-    <svg class="mark" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3B86FF"/>
-          <stop offset="55%" stop-color="#0B5FFF"/>
-          <stop offset="100%" stop-color="#0640B8"/>
-        </linearGradient>
-        <radialGradient id="shine" cx="22%" cy="22%" r="60%">
-          <stop offset="0%" stop-color="#fff" stop-opacity="0.55"/>
-          <stop offset="60%" stop-color="#fff" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="topwave" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.95"/>
-          <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.6"/>
-        </linearGradient>
-        <clipPath id="clip">
-          <path d="M60 4 C20 4 4 20 4 60 C4 100 20 116 60 116 C100 116 116 100 116 60 C116 20 100 4 60 4 Z"/>
-        </clipPath>
-      </defs>
-      <path d="M60 4 C20 4 4 20 4 60 C4 100 20 116 60 116 C100 116 116 100 116 60 C116 20 100 4 60 4 Z" fill="url(#bg)"/>
-      <rect width="120" height="120" fill="url(#shine)" clip-path="url(#clip)"/>
-      <path d="M22 78 Q 40 62 60 78 T 98 78" stroke="#fff" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round" fill="none"/>
-      <path d="M28 64 Q 44 50 60 64 T 92 64" stroke="#fff" stroke-opacity="0.7"  stroke-width="3.5" stroke-linecap="round" fill="none"/>
-      <path d="M34 50 Q 47 38 60 50 T 86 50" stroke="url(#topwave)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-      <circle cx="86" cy="50" r="5" fill="#fff"/>
-      <circle cx="86" cy="50" r="2.5" fill="#0B5FFF"/>
-    </svg>
-    <div class="name">Nefes<span class="accent">Al.</span></div>
-    <div class="tag">Nefes alanın yanında</div>
+    <img src="icons/Icon-192.png" alt="">
+    <div class="name">Tole<span>ra</span></div>
+    <div class="tag">İmmünoterapi takibi</div>
   </div>
   <script>
-    // Hard-evict any service worker + cache from a previous build.
-    // While the app is in active iteration we don't want stale bundles to
-    // mask routing or asset changes for returning users.
+    // Önceki derlemenin service worker ve önbelleğini temizle
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) { r.unregister(); });
       });
     }
     if (window.caches && caches.keys) {
-      caches.keys().then(function (names) {
-        names.forEach(function (n) { caches.delete(n); });
-      });
+      caches.keys().then(function (names) { names.forEach(function (n) { caches.delete(n); }); });
     }
   </script>
   <script src="flutter_bootstrap.js" async></script>
   <script>
     window.addEventListener('flutter-first-frame', function () {
       document.getElementById('splash')?.classList.add('hidden');
-      setTimeout(function () {
-        document.getElementById('splash')?.remove();
-      }, 500);
+      setTimeout(function () { document.getElementById('splash')?.remove(); }, 500);
     });
   </script>
 </body>

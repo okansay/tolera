@@ -70,7 +70,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     Text(
-                      'Nefes alanın yanında — devam edelim.',
+                      'İmmünoterapi yolculuğunda yanındayız — devam edelim.',
                       style: AppTextStyles.small.copyWith(color: AppColors.ink3),
                     ),
                     const SizedBox(height: 24),

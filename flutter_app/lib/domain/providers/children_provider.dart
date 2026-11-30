@@ -35,14 +35,12 @@ class ChildrenRepo {
     required String lastName,
     required DateTime birthDate,
     String? gender,
-    String? asthmaType,
   }) async {
     final r = await DioClient.instance.post(ApiConstants.children, data: {
       'first_name': firstName,
       'last_name': lastName,
       'birth_date': birthDate.toIso8601String().split('T').first,
       if (gender != null) 'gender': gender,
-      if (asthmaType != null) 'asthma_type': asthmaType,
     });
     return ChildProfile.fromJson(r.data as Map<String, dynamic>);
   }

@@ -8,7 +8,7 @@ import '../../widgets/common/app_bottom_nav.dart';
 ///
 /// Oturum açıkken bildirime dokunma yönlendirmelerini de burası karşılar:
 /// uygulama çalışırken gelen dokunuşlar anında, soğuk açılışta bekleyen
-/// rota ise ilk karede açılır (ör. egzersiz hatırlatması → /exercise).
+/// rota ise ilk karede açılır (ör. doz hatırlatması → /dose).
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.child, required this.location});
 
@@ -17,9 +17,9 @@ class HomeShell extends StatefulWidget {
 
   static const _routes = [
     '/home/dashboard',
-    '/home/meds',
-    '/home/symptoms',
+    '/home/treatment',
     '/home/trends',
+    '/home/meds',
     '/home/more',
   ];
 

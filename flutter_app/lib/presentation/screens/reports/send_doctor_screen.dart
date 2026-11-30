@@ -36,12 +36,13 @@ class _SendDoctorScreenState extends ConsumerState<SendDoctorScreen> {
   ];
 
   final Map<String, bool> _include = {
-    'act': true,
-    'aqlq': true,
+    'courses': true,
+    'adherence': true,
+    'diary': true,
+    'reactions': true,
+    'questionnaires': true,
+    'stings': true,
     'medications': true,
-    'symptoms': true,
-    'peakflow': true,
-    'exercise': true,
   };
 
   final _email = TextEditingController();
@@ -169,14 +170,14 @@ class _SendDoctorScreenState extends ConsumerState<SendDoctorScreen> {
           dateFrom: _from, dateTo: _to, include: _sections, share: true);
       final y = _to;
       final name =
-          'NefesAl_rapor_${y.year}${y.month.toString().padLeft(2, '0')}${y.day.toString().padLeft(2, '0')}.pdf';
+          'Tolera_rapor_${y.year}${y.month.toString().padLeft(2, '0')}${y.day.toString().padLeft(2, '0')}.pdf';
       if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
         files: [XFile.fromData(bytes, mimeType: 'application/pdf', name: name)],
         fileNameOverrides: [name],
-        subject: 'NefesAl astım takip raporu',
-        text: 'NefesAl astım takip raporu (${_fmt(_from)} – ${_fmt(_to)})',
+        subject: 'Tolera immünoterapi takip raporu',
+        text: 'Tolera immünoterapi takip raporu (${_fmt(_from)} – ${_fmt(_to)})',
         sharePositionOrigin:
             box == null ? null : box.localToGlobal(Offset.zero) & box.size,
       ));
@@ -313,52 +314,60 @@ class _SendDoctorScreenState extends ConsumerState<SendDoctorScreen> {
                       child: Column(
                         children: [
                           _ToggleRow(
-                            iconBuilder: AppIcons.spark,
+                            iconBuilder: AppIcons.calendar,
+                            color: AppColors.brand,
+                            label: 'İmmünoterapi tedavileri',
+                            sub: 'Ürün, yol, protokol, faz, tarihler',
+                            value: _include['courses']!,
+                            onChanged: (v) => setState(() => _include['courses'] = v),
+                          ),
+                          _ToggleRow(
+                            iconBuilder: AppIcons.check,
+                            color: AppColors.green,
+                            label: 'Doz uyumu',
+                            sub: 'Uygulanan ve atlanan dozlar',
+                            value: _include['adherence']!,
+                            onChanged: (v) => setState(() => _include['adherence'] = v),
+                          ),
+                          _ToggleRow(
+                            iconBuilder: AppIcons.chart,
                             color: AppColors.yellow,
-                            label: 'Astım kontrol testi (ACT/C-ACT)',
-                            sub: 'Tüm değerlendirmeler',
-                            value: _include['act']!,
-                            onChanged: (v) => setState(() => _include['act'] = v),
+                            label: 'Belirti–ilaç günlüğü',
+                            sub: 'CSMS, VAS ve haftalık özet',
+                            value: _include['diary']!,
+                            onChanged: (v) => setState(() => _include['diary'] = v),
+                          ),
+                          _ToggleRow(
+                            iconBuilder: AppIcons.alert,
+                            color: AppColors.red,
+                            label: 'Yan etkiler',
+                            sub: 'WAO derecesiyle reaksiyon kayıtları',
+                            value: _include['reactions']!,
+                            onChanged: (v) => setState(() => _include['reactions'] = v),
                           ),
                           _ToggleRow(
                             iconBuilder: AppIcons.heart,
                             color: AppColors.rose,
-                            label: 'Yaşam kalitesi (Mini-AQLQ)',
-                            sub: 'Anket puanları',
-                            value: _include['aqlq']!,
-                            onChanged: (v) => setState(() => _include['aqlq'] = v),
+                            label: 'Ölçekler',
+                            sub: 'Kontrol ve hayat kalitesi puanları',
+                            value: _include['questionnaires']!,
+                            onChanged: (v) => setState(() => _include['questionnaires'] = v),
+                          ),
+                          _ToggleRow(
+                            iconBuilder: AppIcons.flower,
+                            color: const Color(0xFFD98E04),
+                            label: 'Arı sokmaları',
+                            sub: 'Yalnızca venom tedavisinde',
+                            value: _include['stings']!,
+                            onChanged: (v) => setState(() => _include['stings'] = v),
                           ),
                           _ToggleRow(
                             iconBuilder: AppIcons.pill,
-                            color: AppColors.green,
-                            label: 'İlaçlar ve uyum',
-                            sub: 'Alınan / atlanan dozlar, kurtarıcı kullanımı',
+                            color: AppColors.lavender,
+                            label: 'Semptomatik ilaçlar',
+                            sub: 'Kullandığın diğer ilaçlar',
                             value: _include['medications']!,
                             onChanged: (v) => setState(() => _include['medications'] = v),
-                          ),
-                          _ToggleRow(
-                            iconBuilder: AppIcons.lung,
-                            color: AppColors.peach,
-                            label: 'Semptomlar',
-                            sub: 'Gece uyanmaları ve tetikleyiciler dahil',
-                            value: _include['symptoms']!,
-                            onChanged: (v) => setState(() => _include['symptoms'] = v),
-                          ),
-                          _ToggleRow(
-                            iconBuilder: AppIcons.trend,
-                            color: AppColors.brand,
-                            label: 'Zirve akım (PEF)',
-                            sub: 'Sabah/akşam ölçümler',
-                            value: _include['peakflow']!,
-                            onChanged: (v) => setState(() => _include['peakflow'] = v),
-                          ),
-                          _ToggleRow(
-                            iconBuilder: AppIcons.wind,
-                            color: AppColors.lavender,
-                            label: 'Egzersiz programı',
-                            sub: 'Günlük tamamlama ve uyum',
-                            value: _include['exercise']!,
-                            onChanged: (v) => setState(() => _include['exercise'] = v),
                             last: true,
                           ),
                         ],

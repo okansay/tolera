@@ -36,7 +36,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   String? _district;
   DateTime? _birthDate;
   int _genderIdx = 0;
-  int _asthmaIdx = 0;
 
   // Step 3
   final _doctorName = TextEditingController();
@@ -44,7 +43,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _doctorClinic = TextEditingController();
   final _studyCode = TextEditingController();
   bool _hasStudyCode = false;
-  int _scoringIdx = 0;
   int _langIdx = 0;
   bool _kvkkAccepted = false;
   bool _disclaimerAccepted = false;
@@ -134,7 +132,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _submit() async {
     if (!_kvkkAccepted || !_disclaimerAccepted) return;
     final genders = ['female', 'male', 'other'];
-    final asthma = ['allergic', 'non-allergic', 'mixed', 'unknown'];
 
     final ok = await ref.read(authProvider.notifier).register({
       'email': _email.text.trim(),
@@ -148,11 +145,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       'gender': genders[_genderIdx],
       'province_code': _provinceCode,
       if (_district != null) 'district': _district,
-      'asthma_type': asthma[_asthmaIdx],
       if (_doctorName.text.trim().isNotEmpty) 'doctor_name': _doctorName.text.trim(),
       if (_doctorEmail.text.trim().isNotEmpty) 'doctor_email': _doctorEmail.text.trim().toLowerCase(),
       if (_doctorClinic.text.trim().isNotEmpty) 'doctor_clinic': _doctorClinic.text.trim(),
-      'scoring_tool': ['ACT', 'ACQ'][_scoringIdx],
       'language': ['tr', 'en'][_langIdx],
       'medical_disclaimer_accepted': _disclaimerAccepted,
       'kvkk_accepted': _kvkkAccepted,
@@ -161,8 +156,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
     if (!mounted) return;
     if (ok) {
-      // Kayıttan hemen sonra: ilaçlarını ekle ya da "sonra ekleyeceğim"
-      context.go('/onboarding/meds');
+      // Kayıttan hemen sonra: immünoterapiyi ekle
+      context.go('/home/dashboard');
+      context.push('/courses/new');
       return;
     }
     // E-posta zaten kayıtlıysa / geçersizse kullanıcıyı 1. adıma götür
@@ -325,15 +321,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             _errors.remove('province');
           }),
         ),
-        const SizedBox(height: 14),
-        Text('Astım tipi', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        AppSegmented(
-          options: const ['Alerjik', 'Non-alerjik', 'Karışık', 'Bilmiyorum'],
-          selected: _asthmaIdx,
-          onChanged: (i) => setState(() => _asthmaIdx = i),
-          small: true,
-        ),
       ],
     );
   }
@@ -369,19 +356,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           AppTextField(
             label: 'Takip numarası',
             controller: _studyCode,
-            hint: 'örn. NFS-012-K',
+            hint: 'örn. TLR-012-K',
             errorText: _errors['study_code'],
             helperText: 'Yoksa boş bırakın; sonradan Ayarlar → Araştırma katılımı\'ndan ekleyebilirsiniz.',
           ),
         ],
-        const SizedBox(height: 14),
-        Text('Değerlendirme aracı', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        AppSegmented(
-          options: const ['ACT', 'ACQ'],
-          selected: _scoringIdx,
-          onChanged: (i) => setState(() => _scoringIdx = i),
-        ),
         const SizedBox(height: 14),
         Text('Dil', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
@@ -437,14 +416,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         Text('Özet aşağıda; onaylamak için tam metni açıp okuyun.', style: AppTextStyles.small.copyWith(color: AppColors.ink3)),
         const SizedBox(height: 24),
         item(Icons.medical_services_outlined, 'Tedavinin yerine geçmez',
-            'NefesAl bir takip ve hatırlatma aracıdır; tanı koymaz, tedavi önermez. '
-            'İlaç, doz ve eylem planı kararlarını hekiminizle birlikte verin.'),
+            'Tolera bir takip ve hatırlatma aracıdır; tanı koymaz, tedavi önermez. '
+            'Doz, doz atlama ve ilaç kararlarını hekiminizle birlikte verin.'),
         item(Icons.medication_outlined, 'İlaçlarınızı kendiniz değiştirmeyin',
             'Uygulamadaki uyarılar ve hatırlatmalar hekiminizin önerisinin yerine geçmez. '
             'Belirtiler kötüleşirse hekiminize başvurun.'),
         item(Icons.local_phone_outlined, 'Acil durumda 112',
-            'Nefes almakta ya da konuşmakta zorlanma, dudaklarda morarma, kurtarıcı ilaca '
-            'yanıt alamama gibi durumlarda vakit kaybetmeden 112\'yi arayın.'),
+            'Doz ya da arı sokması sonrası nefes darlığı, boğazda sıkışma, yaygın kurdeşen, '
+            'baş dönmesi olursa adrenalin otoenjektörünü uygulayın ve 112\'yi arayın.'),
         item(Icons.verified_user_outlined, 'Bilgilerin doğruluğu',
             'Girdiğiniz ilaç ve ölçüm bilgileri rapora ve hatırlatmalara yansır; '
             'güncel tutmak sizin sorumluluğunuzdadır.'),
@@ -453,7 +432,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           doc: disclaimerDoc,
           accepted: _disclaimerAccepted,
           onChanged: (v) => setState(() => _disclaimerAccepted = v),
-          label: 'NefesAl\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini kabul ediyorum. *',
+          label: 'Tolera\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini kabul ediyorum. *',
         ),
       ],
     );

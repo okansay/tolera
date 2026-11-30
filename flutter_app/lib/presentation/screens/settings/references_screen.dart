@@ -37,145 +37,117 @@ class ReferencesScreen extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 4, 4, 18),
                       child: Text(
-                        'NefesAl, astım takibinde uluslararası klinik '
-                        'kılavuzlar ve doğrulanmış ölçeklerden yararlanır. '
+                        'Tolera, alerjen immünoterapisi takibinde uluslararası kılavuzlardan '
+                        've Türkçe geçerliliği gösterilmiş ölçeklerden yararlanır. '
                         'Kaynağa gitmek için satıra dokunun.',
                         style: AppTextStyles.small.copyWith(color: AppColors.ink2),
                       ),
                     ),
                     _Section(
-                      title: 'Astım Kontrolü ve Yönetimi',
+                      title: 'İmmünoterapi kılavuzları',
                       sources: [
                         _Source(
                           n: 1,
-                          title: 'GINA — Global Strategy for Asthma Management and '
-                              'Prevention',
-                          detail: 'Uygulamadaki aksiyon planı (yeşil/sarı/kırmızı '
-                              'bölge), ilaç yönetimi yaklaşımı ve PEF eşik '
-                              'değerleri için temel kılavuz.',
-                          url: 'https://ginasthma.org/reports/',
+                          title: 'EAACI Guidelines on Allergen Immunotherapy: Allergic rhinoconjunctivitis',
+                          detail: 'Roberts G ve ark. Allergy 2018;73:765-98. Endikasyon, süre ve takip önerileri.',
+                          url: 'https://doi.org/10.1111/all.13317',
                         ),
-                      ],
-                    ),
-                    _Section(
-                      title: 'ACT (Asthma Control Test)',
-                      sources: [
                         _Source(
                           n: 2,
-                          title: 'Nathan RA, Sorkness CA, Kosinski M, et al. — '
-                              'Development of the Asthma Control Test',
-                          detail: 'Journal of Allergy and Clinical Immunology, '
-                              '2004. ACT skorunun klinik geçerlilik çalışması.',
-                          url: 'https://pubmed.ncbi.nlm.nih.gov/14713908/',
+                          title: 'EAACI Guidelines on Allergen Immunotherapy: Hymenoptera venom allergy',
+                          detail: 'Sturm GJ ve ark. Allergy 2018;73:744-64. Venom immünoterapisi, süre ve otoenjektör önerileri.',
+                          url: 'https://doi.org/10.1111/all.13262',
                         ),
                         _Source(
                           n: 3,
-                          title: 'C-ACT — Development and cross-sectional '
-                              'validation of the Childhood Asthma Control Test',
-                          detail: 'Liu AH, Zeiger R, Sorkness C, et al. — '
-                              'Journal of Allergy and Clinical Immunology, 2007. '
-                              '4-11 yaş çocuklar için doğrulanmış skor.',
-                          url: 'https://pubmed.ncbi.nlm.nih.gov/17353040/',
+                          title: '2019 ARIA Care pathways for allergen immunotherapy',
+                          detail: 'Bousquet J ve ark. Allergy 2019;74:2087-102. Tedavi uyumu ve izlem yolları.',
+                          url: 'https://doi.org/10.1111/all.13805',
                         ),
                       ],
                     ),
                     _Section(
-                      title: 'AQLQ (Yaşam Kalitesi)',
+                      title: 'Günlük semptom–ilaç skoru',
                       sources: [
                         _Source(
                           n: 4,
-                          title: 'Evaluation of impairment of health-related '
-                              'quality of life in asthma',
-                          detail: 'Juniper EF, Guyatt GH, Epstein RS, et al. — '
-                              'Thorax, 1992;47:76-83. 32 soruluk doğrulanmış '
-                              'yaşam kalitesi ölçeği; Mini-AQLQ versiyonu '
-                              'uygulamada kullanılmıştır.',
-                          url: 'https://pubmed.ncbi.nlm.nih.gov/1549827/',
+                          title: 'EAACI Position Paper: AİT çalışmalarında klinik sonlanım noktaları (CSMS)',
+                          detail: 'Pfaar O ve ark. Allergy 2014;69:854-67. Günlük belirti (dSS) ve ilaç (dMS) skorları, CSMS 0–6.',
+                          url: 'https://doi.org/10.1111/all.12383',
                         ),
-                      ],
-                    ),
-                    _Section(
-                      title: 'PEF (Peak Expiratory Flow)',
-                      sources: [
                         _Source(
                           n: 5,
-                          title: 'NIH NHLBI — Peak Flow Meter Reference',
-                          detail: 'Kişisel en iyi değerin %80 (yeşil) ve %50 '
-                              '(kırmızı) eşik aralıkları standardı.',
-                          url: 'https://www.nhlbi.nih.gov/health/asthma',
+                          title: 'MASK-air: birleşik semptom–ilaç skorlarının geliştirilmesi ve doğrulanması',
+                          detail: 'Sousa-Pinto B ve ark. Allergy 2022. Görsel analog ölçekler (VAS 0–100).',
+                          url: 'https://doi.org/10.1111/all.15199',
                         ),
                         _Source(
                           n: 6,
-                          title: 'New regression equations for predicting peak '
-                              'expiratory flow in adults',
-                          detail: 'Nunn AJ, Gregg I. — BMJ, 1989;298:1068-1070. '
-                              'Yetişkinlerde yaş, boy ve cinsiyete göre PEF '
-                              'tahmin denklemleri.',
-                          url: 'https://pubmed.ncbi.nlm.nih.gov/2497892/',
+                          title: 'AİT\'de en küçük klinik anlamlı fark',
+                          detail: 'Allergy 2025. CSMS ve RQLQ için hasta görüşüne dayalı eşikler.',
+                          url: 'https://doi.org/10.1111/all.16654',
                         ),
                       ],
                     ),
                     _Section(
-                      title: 'Nefes ve Göğüs Mobilitesi Egzersizleri',
+                      title: 'Yan etki derecelendirme',
                       sources: [
                         _Source(
                           n: 7,
-                          title: 'Breathing exercises for children with asthma',
-                          detail: 'Macêdo TMF, Freitas DA, Chaves GSS, Holloway EA, '
-                              'Mendonça KMPP — Cochrane Database Syst Rev, '
-                              '2016;4:CD011017. Lateral kostal, diyafragmatik ve '
-                              'büzük dudak solunumu içeren programlar.',
-                          url: 'https://doi.org/10.1002/14651858.CD011017.pub2',
+                          title: 'WAO: SLIT lokal yan etkilerinin derecelendirilmesi',
+                          detail: 'Passalacqua G ve ark. J Allergy Clin Immunol 2013;132:93-8.',
+                          url: 'https://doi.org/10.1016/j.jaci.2013.03.039',
                         ),
                         _Source(
                           n: 8,
-                          title: 'Physical training for asthma',
-                          detail: 'Carson KV ve ark. — Cochrane Database Syst Rev, '
-                              '2013;(9):CD001116. Stabil astımda düzenli egzersiz '
-                              'eğitiminin güvenliği ve kardiyopulmoner kazanımları.',
-                          url: 'https://doi.org/10.1002/14651858.CD001116.pub4',
-                        ),
-                        _Source(
-                          n: 9,
-                          title: 'Video game-based breathing vs. conventional '
-                              'breathing exercises in children with asthma',
-                          detail: 'Ucgun H, Akinci B, Teber S, Kaya Aytutuldu G, '
-                              'Akcal O — J Asthma, 2025;62(4):725-736. Astımlı '
-                              'çocuklarda 8 haftalık ev tabanlı solunum '
-                              'egzersizi programı (randomize kontrollü çalışma).',
-                          url: 'https://doi.org/10.1080/02770903.2025.2472352',
+                          title: 'WAO 2024 güncel sistemik reaksiyon derecelendirmesi',
+                          detail: 'Turner PJ ve ark. World Allergy Organ J 2024;17:100876.',
+                          url: 'https://doi.org/10.1016/j.waojou.2024.100876',
                         ),
                       ],
                     ),
                     _Section(
-                      title: 'Türkiye Klinik Kaynakları',
+                      title: 'Ölçekler',
                       sources: [
                         _Source(
+                          n: 9,
+                          title: 'CARAT — Türkçe geçerlilik ve güvenilirlik',
+                          detail: 'Clin Respir J 2021.',
+                          url: 'https://doi.org/10.1111/crj.13428',
+                        ),
+                        _Source(
                           n: 10,
-                          title: 'Stepwise Approach in Asthma Revisited 2023: '
-                              'Expert Panel Opinion of Turkish Guideline of '
-                              'Asthma Diagnosis and Management Group',
-                          detail: 'Çelik GE ve ark. — Thoracic Research and '
-                              'Practice, 2023;24(6):309-324. Türk klinisyenlerin '
-                              'güncellenmiş astım yönetim önerileri.',
-                          url: 'https://pubmed.ncbi.nlm.nih.gov/37909830/',
+                          title: 'CARATKids — Türkçe geçerlilik ve güvenilirlik',
+                          detail: 'J Asthma 2019.',
+                          url: 'https://doi.org/10.1080/02770903.2018.1534969',
+                        ),
+                        _Source(
+                          n: 11,
+                          title: 'RQLQ ve mini-RQLQ — Türkçe geçerlilik',
+                          detail: 'Allergol Immunopathol 2009.',
+                          url: 'https://doi.org/10.1016/j.aller.2009.04.006',
+                        ),
+                        _Source(
+                          n: 12,
+                          title: 'VQLQ-T — Vespid Alerjisi Yaşam Kalitesi Anketi Türkçe sürümü',
+                          detail: 'Sin BA ve ark. SpringerPlus 2016;5:583.',
+                          url: 'https://doi.org/10.1186/s40064-016-2246-x',
+                        ),
+                        _Source(
+                          n: 13,
+                          title: 'ESPIA — immünoterapi memnuniyet ölçeği',
+                          detail: 'Justicia JL ve ark. J Allergy Clin Immunol 2013;131:1539-46.',
+                          url: 'https://doi.org/10.1016/j.jaci.2012.11.049',
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    AppCard(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text(
-                          'ÖNEMLİ UYARI: NefesAl tıbbi tavsiye, teşhis veya '
-                          'tedavi yerine geçmez. Astım yönetimine ilişkin '
-                          'tüm kararlar mutlaka hekiminiz ile birlikte '
-                          'verilmelidir. Acil semptomlar yaşıyorsanız 112\'yi '
-                          'arayın.',
-                          style: AppTextStyles.small.copyWith(
-                            color: AppColors.ink2,
-                          ),
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                      child: Text(
+                        'Uygulamadaki bilgiler genel amaçlıdır ve tıbbi muayene ya da '
+                        'tedavinin yerine geçmez. İmmünoterapiye ilişkin kararlar '
+                        'hekiminizle birlikte verilmelidir.',
+                        style: AppTextStyles.caption,
                       ),
                     ),
                   ],

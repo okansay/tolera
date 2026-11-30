@@ -44,11 +44,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   DateTime? _birthDate;
   // Kayıt ekranıyla aynı seçenekler
   static const _genders = ['female', 'male', 'other'];
-  static const _asthma = ['allergic', 'non-allergic', 'mixed', 'unknown'];
-  static const _tools = ['ACT', 'ACQ'];
   int _genderIdx = 2;
-  int _asthmaIdx = 3;
-  int _toolIdx = 0;
   String? _error;
   bool _hydrated = false;
   bool _saving = false;
@@ -73,8 +69,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _birthDate = DateTime.tryParse(p['birth_date'] as String? ?? '');
     _birthCtrl.text = _birthDate == null ? '' : _fmt(_birthDate!);
     _genderIdx = _idx(_genders, p['gender'], 2);
-    _asthmaIdx = _idx(_asthma, p['asthma_type'], 3);
-    _toolIdx = _idx(_tools, p['scoring_tool'], 0);
     _diagYear.text = (p['diagnosis_year'] as num?)?.toString() ?? '';
     _hydrated = true;
   }
@@ -116,9 +110,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         'last_name': _lastName.text.trim(),
         'birth_date': '${b.year.toString().padLeft(4, '0')}-${b.month.toString().padLeft(2, '0')}-${b.day.toString().padLeft(2, '0')}',
         'gender': _genders[_genderIdx],
-        'asthma_type': _asthma[_asthmaIdx],
         'diagnosis_year': int.tryParse(_diagYear.text.trim()),
-        'scoring_tool': _tools[_toolIdx],
         'province_code': _provinceCode,
         'district': _district,
         'doctor_name': _doctorName.text.trim().isEmpty ? null : _doctorName.text.trim(),
@@ -216,30 +208,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           }),
                         ),
                         const SizedBox(height: 24),
-                        Text('Astım bilgileri', style: AppTextStyles.subtitle),
+                        Text('Alerji bilgileri', style: AppTextStyles.subtitle),
                         const SizedBox(height: 12),
-                        Text('Astım tipi', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 8),
-                        AppSegmented(
-                          options: const ['Alerjik', 'Non-alerjik', 'Karışık', 'Bilmiyorum'],
-                          selected: _asthmaIdx,
-                          onChanged: (i) => setState(() => _asthmaIdx = i),
-                          small: true,
-                        ),
-                        const SizedBox(height: 14),
                         AppTextField(
-                          label: 'Tanı yılı (isteğe bağlı)',
+                          label: 'Alerji tanı yılı (isteğe bağlı)',
                           controller: _diagYear,
                           hint: 'örn. 2021',
                           keyboardType: TextInputType.number,
-                        ),
-                        const SizedBox(height: 14),
-                        Text('Değerlendirme aracı', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 8),
-                        AppSegmented(
-                          options: const ['ACT', 'ACQ'],
-                          selected: _toolIdx,
-                          onChanged: (i) => setState(() => _toolIdx = i),
                         ),
                         const SizedBox(height: 24),
                         Text('Hekim Bilgileri', style: AppTextStyles.subtitle),

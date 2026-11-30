@@ -101,7 +101,7 @@ class EnvironmentScreen extends ConsumerWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      'Astım Riski: ${switch (s.riskLevel) {
+                                      'Alerji riski: ${switch (s.riskLevel) {
                                         'high' => 'Yüksek',
                                         'moderate' => 'Orta',
                                         _ => 'Düşük',

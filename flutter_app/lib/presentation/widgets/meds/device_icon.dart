@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 /// `kind`: medDevices anahtarları (pmdi, diskus, …) ya da hazne seçenekleri
 /// (spacer_mask, spacer_mouthpiece, spacer_none).
 class DeviceIcon extends StatelessWidget {
-  const DeviceIcon(this.kind, {super.key, this.size = 40, this.color = const Color(0xFF0B5FFF)});
+  const DeviceIcon(this.kind, {super.key, this.size = 40, this.color = const Color(0xFF0F766E)});
 
   final String kind;
   final double size;

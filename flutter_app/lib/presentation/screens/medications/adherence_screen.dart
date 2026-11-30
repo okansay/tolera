@@ -144,8 +144,8 @@ class AdherenceScreen extends ConsumerWidget {
               ),
             ),
             const CitationFooter(
-              label: 'GINA 2026 Strategy Report — ilaç uyumu takibi',
-              url: 'https://ginasthma.org/reports/',
+              label: '2019 ARIA Care pathways for allergen immunotherapy',
+              url: 'https://doi.org/10.1111/all.13805',
             ),
           ],
         ),

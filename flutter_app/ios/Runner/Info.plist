@@ -7,7 +7,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>Nefestal</string>
+		<string>Tolera</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
 		<key>CFBundleName</key>
-		<string>nefestal</string>
+		<string>tolera</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>
@@ -94,7 +94,7 @@
 			<string>https</string>
 			<string>http</string>
 		</array>
-		<!-- ATS (App Transport Security) — astim.net is HTTPS-only, so we
+		<!-- ATS (App Transport Security) — ait.turkpediatri.com is HTTPS-only, so we
 	     don't need any exceptions. Apple defaults to HTTPS-only which
 	     is what we want; no NSAppTransportSecurity key needed. -->
 		<!-- Encryption export compliance — we only use standard HTTPS via

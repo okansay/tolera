@@ -33,25 +33,25 @@ class MoreScreen extends ConsumerWidget {
                         _Row(
                           icon: AppIcons.heart,
                           color: AppColors.rose,
-                          label: 'Yaşam Kalitesi (AQLQ)',
-                          onTap: () => context.push('/aqlq'),
-                        ),
-                        _Row(
-                          icon: AppIcons.wind,
-                          color: AppColors.lavender,
-                          label: 'Nefes ve Göğüs Egzersizleri',
-                          onTap: () => context.push('/exercise'),
+                          label: 'Ölçekler (kontrol, hayat kalitesi)',
+                          onTap: () => context.push('/questionnaires'),
                         ),
                         _Row(
                           icon: AppIcons.alert,
                           color: AppColors.red,
-                          label: 'Aksiyon Planı',
-                          onTap: () => context.push('/action-plan'),
+                          label: 'Yan etki bildir',
+                          onTap: () => context.push('/reaction'),
+                        ),
+                        _Row(
+                          icon: AppIcons.flower,
+                          color: const Color(0xFFD98E04),
+                          label: 'Arı sokmaları',
+                          onTap: () => context.push('/stings'),
                         ),
                         _Row(
                           icon: AppIcons.calendar,
                           color: AppColors.green,
-                          label: 'İlaç Uyum Takvimi',
+                          label: 'Semptomatik ilaç uyumu',
                           onTap: () => context.push('/adherence'),
                         ),
                         _Row(

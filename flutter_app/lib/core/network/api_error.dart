@@ -56,7 +56,6 @@ const _fieldNames = {
   'birth_date': 'Doğum tarihi',
   'gender': 'Cinsiyet',
   'city': 'Şehir',
-  'asthma_type': 'Astım tipi',
   'doctor_name': 'Hekim adı',
   'doctor_email': 'Hekim e-postası',
   'doctor_clinic': 'Klinik / hastane',

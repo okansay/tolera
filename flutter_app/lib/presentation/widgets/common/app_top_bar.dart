@@ -5,7 +5,7 @@ import 'brand_mark.dart';
 import '../../../core/theme/app_text_styles.dart';
 
 /// Top app bar with optional back button and trailing widget.
-/// Always shows a tiny "NefesAl" badge on the right of the title row when
+/// Always shows a tiny "Tolera" badge on the right of the title row when
 /// `showBranding` is true (default) — gives every screen consistent identity.
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
@@ -60,7 +60,7 @@ class AppTopBar extends StatelessWidget {
                       Flexible(child: Text(title!, style: AppTextStyles.subtitle)),
                     if (showBranding && trailing == null) ...[
                       const SizedBox(width: 8),
-                      const _NefestalBadge(),
+                      const _ToleraBadge(),
                     ],
                   ],
                 ),
@@ -79,10 +79,10 @@ class AppTopBar extends StatelessWidget {
   }
 }
 
-/// Small "NefesAl" pill — appears next to page titles to give the brand
+/// Small "Tolera" pill — appears next to page titles to give the brand
 /// presence on every screen without taking up real estate.
-class _NefestalBadge extends StatelessWidget {
-  const _NefestalBadge();
+class _ToleraBadge extends StatelessWidget {
+  const _ToleraBadge();
 
   @override
   Widget build(BuildContext context) {

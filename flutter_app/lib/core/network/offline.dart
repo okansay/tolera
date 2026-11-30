@@ -32,7 +32,7 @@ class OfflineStore {
   static final synced = ValueNotifier<int>(0);
 
   static String _cacheKey(RequestOptions o) =>
-      '$_cachePrefix${o.headers['X-Profile-Id'] ?? '-'}|${o.uri.path}?${o.uri.query}';
+      '$_cachePrefix${o.headers['X-Subject-Id'] ?? '-'}|${o.uri.path}?${o.uri.query}';
 
   static Future<void> saveCache(RequestOptions o, dynamic data) async {
     try {
@@ -99,7 +99,7 @@ class OfflineStore {
       'method': o.method,
       'url': o.uri.toString(),
       'data': o.data,
-      'profile': o.headers['X-Profile-Id'],
+      'profile': o.headers['X-Subject-Id'],
       'queued_at': DateTime.now().toUtc().toIso8601String(),
       'attempts': 0,
     });
@@ -159,7 +159,7 @@ class OfflineStore {
             data: item['data'],
             options: Options(
               method: item['method'] as String,
-              headers: {if (item['profile'] != null) 'X-Profile-Id': item['profile']},
+              headers: {if (item['profile'] != null) 'X-Subject-Id': item['profile']},
               extra: {'offline_replay': true},
             ),
           );
@@ -214,13 +214,9 @@ class _Lifecycle with WidgetsBindingObserver {
 /// Dio ara katmanı: GET önbelleği + çevrimdışı yazma kuyruğu.
 class OfflineInterceptor extends Interceptor {
   static final _rxMedAction = RegExp(r'/api/v1/medications/([0-9a-f-]{36})/(mark|use|refill|toggle)$');
-  static const _timestamped = [
-    '/api/v1/symptoms/',
-    '/api/v1/peakflow/',
-    '/api/v1/scores/act',
-    '/api/v1/scores/acq',
-    '/api/v1/aqlq/',
-  ];
+  // İstek gövdesinde zaten tarih/saat taşıyan kayıtlar (doz: taken_at,
+  // günlük: entry_date) çevrimdışı kuyruğa alınır.
+  static const _timestamped = <String>[];
 
   static bool _cacheable(RequestOptions o) =>
       o.method == 'GET' &&
@@ -232,7 +228,9 @@ class OfflineInterceptor extends Interceptor {
     final p = o.uri.path;
     if (o.method == 'POST' && _timestamped.contains(p)) return true;
     if (o.method == 'POST' && _rxMedAction.hasMatch(p)) return true;
-    if (o.method == 'POST' && p == '/api/v1/actionplan/') return true;
+    if (o.method == 'POST' && p == '/api/v1/doses/') return true;
+    if (o.method == 'PUT' && p == '/api/v1/diary/') return true;
+    if (o.method == 'POST' && p == '/api/v1/stings/') return true;
     return false;
   }
 
@@ -294,42 +292,28 @@ class OfflineInterceptor extends Interceptor {
     final body = o.data is Map ? Map<String, dynamic>.from(o.data as Map) : <String, dynamic>{};
     final now = DateTime.now().toUtc().toIso8601String();
     final id = 'yerel-${DateTime.now().microsecondsSinceEpoch}';
-    final prof = o.headers['X-Profile-Id'] as String?;
+    final prof = o.headers['X-Subject-Id'] as String?;
     final p = o.uri.path;
 
     // Ana sayfadaki "bugün yapıldı" göstergeleri internetsiz de doğru olsun:
     // ilgili "son kayıt" önbelleğini yerel kayıtla güncelle.
-    if (p == '/api/v1/symptoms/') {
-      final sym = {...body, 'id': id, 'recorded_at': body['client_time'] ?? now};
-      await OfflineStore.mutateCache('/api/v1/symptoms/today', (_) => sym, profileId: prof);
-      return sym;
+    if (p == '/api/v1/doses/') {
+      return {...body, 'id': id, 'created_at': now, 'taken_at': body['taken_at'] ?? now};
     }
-    if (p == '/api/v1/peakflow/') {
-      final pf = {...body, 'id': id, 'measured_at': body['client_time'] ?? now};
-      await OfflineStore.mutateCache('/api/v1/peakflow/latest', (_) => pf, profileId: prof);
-      return pf;
+    if (p == '/api/v1/diary/') {
+      const keys = ['nasal_obstruction', 'rhinorrhea', 'sneezing', 'nasal_itching',
+        'ocular_itching', 'ocular_watering'];
+      final vals = keys.map((k) => body[k] as num?).toList();
+      final dss = vals.any((v) => v == null) ? null : vals.fold<num>(0, (a, b) => a + b!) / 6;
+      const lvl = {'oral_ah': 1, 'nasal_ah': 1, 'eye_ah': 1, 'eye_cromone': 1, 'incs': 2,
+        'incs_ah_combo': 2, 'ocs': 3};
+      final meds = (body['meds_used'] as List?)?.cast<String>() ?? const [];
+      final dms = meds.map((m) => lvl[m] ?? 0).fold<int>(0, (a, b) => a > b ? a : b);
+      final e = {...body, 'id': id, 'dss': dss, 'dms': dms, 'csms': dss == null ? null : dss + dms};
+      return e;
     }
-    if (p == '/api/v1/scores/act' || p == '/api/v1/scores/acq') {
-      final act = p.endsWith('act');
-      final vals = body.entries.where((e) => e.key.startsWith(act ? 'q' : 'acq_q')).map((e) => (e.value as num?) ?? 0);
-      final total = act ? vals.fold<num>(0, (a, b) => a + b) : (vals.isEmpty ? 0 : vals.reduce((a, b) => a + b) / vals.length);
-      final level = act
-          ? (total >= 20 ? 'controlled' : total >= 16 ? 'partial' : 'uncontrolled')
-          : (total <= 0.75 ? 'controlled' : total < 1.5 ? 'partial' : 'uncontrolled');
-      final sc = {...body, 'id': id, 'scored_at': body['client_time'] ?? now, 'tool': act ? 'ACT' : 'ACQ',
-        'total_score': total, 'control_level': level};
-      await OfflineStore.mutateCache('/api/v1/scores/latest', (_) => sc, profileId: prof);
-      return sc;
-    }
-    if (p == '/api/v1/aqlq/') {
-      final vals = body.entries.where((e) => RegExp(r'^q\d+$').hasMatch(e.key)).map((e) => (e.value as num?) ?? 0).toList();
-      final mean = vals.isEmpty ? null : vals.reduce((a, b) => a + b) / vals.length;
-      return {...body, 'id': id, 'scored_at': body['client_time'] ?? now, 'total_score': mean};
-    }
-    if (p == '/api/v1/actionplan/') {
-      final plan = {...body, 'id': id, 'created_at': now, 'is_active': true};
-      await OfflineStore.mutateCache('/api/v1/actionplan/', (_) => plan, profileId: prof);
-      return plan;
+    if (p == '/api/v1/stings/') {
+      return {...body, 'id': id, 'created_at': now, 'wao_systemic_grade': null};
     }
     final m = _rxMedAction.firstMatch(p);
     if (m != null) {

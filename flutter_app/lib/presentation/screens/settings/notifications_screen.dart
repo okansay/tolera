@@ -15,7 +15,7 @@ import '../../widgets/common/app_top_bar.dart';
 /// Four toggles map 1:1 to recurring local schedules:
 ///   • Medication reminders → per-slot alarms (medication times)
 ///   • Daily check-in        → daily 09:00 nudge for today's tasks
-///   • Daily ACT             → daily 20:00 prompt to fill ACT
+///   • Akşam günlüğü         → her akşam 20:00 belirti–ilaç günlüğü
 ///   • Weekly AQLQ           → Sunday 10:00 quality-of-life survey
 ///
 /// State is persisted via SharedPreferences and applied immediately by
@@ -90,29 +90,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               _Row(
                                 label: 'Günlük takip',
-                                sub: 'Her gün 09:00 — ACT, semptom, peak flow',
+                                sub: 'Her gün 09:00 — doz ve günlük kaydı',
                                 value: p.dailyCheckin,
                                 onChanged: (v) =>
                                     _set(NotifPrefKey.dailyCheckin, v),
                               ),
                               _Row(
-                                label: 'Günlük ACT',
+                                label: 'Akşam günlük hatırlatması',
                                 sub: 'Her akşam 20:00',
                                 value: p.dailyAct,
                                 onChanged: (v) =>
                                     _set(NotifPrefKey.dailyAct, v),
                               ),
                               _Row(
-                                label: 'Günlük egzersiz programı',
-                                sub: 'Her gün ${p.exerciseTime} — saati Egzersiz '
-                                    'ekranından değiştirebilirsin',
+                                label: 'Dil altı (SLIT) doz hatırlatması',
+                                sub: 'Her gün ${p.exerciseTime} — doz alındıysa o gün susar',
                                 value: p.exercise,
                                 onChanged: (v) =>
                                     _set(NotifPrefKey.exercise, v),
                               ),
                               _Row(
-                                label: 'Haftalık Yaşam Kalitesi',
-                                sub: 'Pazar 10:00 — Mini-AQLQ',
+                                label: 'Haftalık değerlendirme',
+                                sub: 'Pazar 10:00 — ölçekler',
                                 value: p.weeklyAqlq,
                                 onChanged: (v) =>
                                     _set(NotifPrefKey.weeklyAqlq, v),
@@ -124,7 +123,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         const SizedBox(height: 16),
                         Text(
                           'Bildirimleri tamamen kapatmak için cihazının '
-                          'Ayarlar > Uygulamalar > NefesAl menüsünden de '
+                          'Ayarlar > Uygulamalar > Tolera menüsünden de '
                           'iznini kaldırabilirsin.',
                           style: AppTextStyles.small,
                         ),

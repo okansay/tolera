@@ -10,5 +10,5 @@ Future<void> main() async {
   // (run `flutterfire configure` to generate firebase_options.dart, then add
   // google-services.json + GoogleService-Info.plist — see docs/notifications-setup.md).
   await NotificationService.init();
-  runApp(const ProviderScope(child: NefesAlApp()));
+  runApp(const ProviderScope(child: ToleraApp()));
 }

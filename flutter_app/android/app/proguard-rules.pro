@@ -1,4 +1,4 @@
-# ─── ProGuard / R8 keep rules for NefesAl release builds ────────────────
+# ─── ProGuard / R8 keep rules for Tolera release builds ────────────────
 #
 # Without these, R8 strips generic signatures and a handful of plugin
 # internals, which crashes flutter_local_notifications' zonedSchedule

@@ -6,9 +6,9 @@ class AppColors {
   AppColors._();
 
   // Brand
-  static const brand = Color(0xFF0B5FFF);
-  static const brandSoft = Color(0xFFE8F0FF);
-  static const brandTint = Color(0xFFF4F7FF);
+  static const brand = Color(0xFF0F766E);
+  static const brandSoft = Color(0xFFDDF4F1);
+  static const brandTint = Color(0xFFF0FAF8);
 
   // Zone colors (pastel)
   static const green = Color(0xFF4FB286);

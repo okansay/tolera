@@ -10,9 +10,9 @@ class DioClient {
 
   static Dio get instance => _dio;
 
-  /// When set, every outgoing request adds an `X-Profile-Id` header so the
-  /// backend operates on the selected child profile (parent proxy).
-  /// Set to null to operate on the parent's own profile.
+  /// Seçili çocuk profilinin kullanıcı kimliği. Doluysa her isteğe
+  /// `X-Subject-Id` eklenir ve sunucu veriyi o çocuk adına işler.
+  /// null → oturum sahibinin kendi verisi.
   static String? selectedProfileId;
 
   static Dio _build() {
@@ -30,7 +30,7 @@ class DioClient {
           options.headers['Authorization'] = 'Bearer $access';
         }
         if (selectedProfileId != null) {
-          options.headers['X-Profile-Id'] = selectedProfileId;
+          options.headers['X-Subject-Id'] = selectedProfileId;
         }
         handler.next(options);
       },

@@ -8,30 +8,24 @@ import '../auth/consent_gate_screen.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../domain/models/act_score.dart';
+import '../../../domain/models/ait.dart';
+import '../../../domain/providers/ait_provider.dart';
+import '../../widgets/common/app_card.dart';
 import '../../widgets/common/citation_footer.dart';
 import '../../../domain/providers/environment_provider.dart';
-import '../../../domain/providers/exercise_provider.dart';
 import '../../../domain/providers/medications_provider.dart';
-import '../../../domain/providers/peakflow_provider.dart';
 import '../../../domain/providers/profile_provider.dart';
-import '../../../domain/providers/scores_provider.dart';
-import '../../../domain/providers/symptoms_provider.dart';
 import '../../widgets/common/app_icons.dart';
 import '../../widgets/common/app_section_header.dart';
 import '../../widgets/common/brand_mark.dart';
-import '../../widgets/common/lung_glyph.dart';
 import '../../widgets/dashboard/env_card.dart';
-import '../../widgets/dashboard/exercise_today_card.dart';
 import '../../widgets/dashboard/today_med_slots.dart';
 import '../../widgets/dashboard/pollen_mini.dart';
 import '../../widgets/dashboard/profile_picker.dart';
 import '../../widgets/dashboard/quick_action.dart';
-import '../../widgets/dashboard/score_mini.dart';
-import '../../widgets/dashboard/status_banner.dart';
 
 /// Ana sayfa. Verileri ekran her öne geldiğinde tazeler:
-/// başka bir ekrandan (ACT, semptom, PEF, ilaç…) dönünce, uygulama arka
+/// başka bir ekrandan (doz, günlük, ilaç…) dönünce, uygulama arka
 /// plandan açılınca ve çevrimdışı kayıtlar sunucuya ulaşınca. Eskiden yalnızca
 /// kayıt ekranındaki `invalidate` çağrısına güveniliyordu; bazı geçişlerde
 /// yeni istek hiç atılmadığı için "Bugün gerekli" eski haliyle kalıyordu.
@@ -95,12 +89,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     // Aynı anda gelen tetikleri birleştir
     if (DateTime.now().difference(_last) < const Duration(milliseconds: 800)) return;
     _last = DateTime.now();
-    ref.invalidate(latestScoreProvider);
-    ref.invalidate(todaySymptomProvider);
-    ref.invalidate(latestPeakFlowProvider);
+    ref.invalidate(coursesProvider);
+    ref.invalidate(todayDiaryProvider);
+    ref.invalidate(dosesProvider(null));
     ref.invalidate(medicationsProvider);
     ref.invalidate(todayMedLogsProvider);
-    ref.invalidate(exerciseTodayProvider);
   }
 
   bool _consentOpen = false;
@@ -129,45 +122,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 class _DashboardBody extends ConsumerWidget {
   const _DashboardBody();
 
-  String _greeting() {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'Günaydın';
-    if (h < 18) return 'İyi günler';
-    return 'İyi akşamlar';
-  }
-
-  static bool _isToday(DateTime d) {
-    final now = DateTime.now();
-    final local = d.toLocal();
-    return now.year == local.year &&
-        now.month == local.month &&
-        now.day == local.day;
-  }
-
-  bool _actDoneToday(AsyncValue<ActScore?> score) {
-    return score.maybeWhen(
-      data: (s) => s != null && _isToday(s.scoredAt),
-      orElse: () => false,
-    );
-  }
-
-  String _actSubText(AsyncValue<ActScore?> score) {
-    return score.maybeWhen(
-      data: (s) {
-        if (s == null) return 'Bugün gerekli';
-        if (_isToday(s.scoredAt)) return 'Bugün dolduruldu ✓';
-        final diff = DateTime.now().difference(s.scoredAt.toLocal()).inDays;
-        if (diff <= 0) return 'Bugün dolduruldu ✓';
-        if (diff == 1) return 'Dün dolduruldu';
-        return '$diff gün önce';
-      },
-      orElse: () => 'Bugün gerekli',
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final score = ref.watch(latestScoreProvider);
+    final courses = ref.watch(activeCoursesProvider);
+    final today = ref.watch(todayDiaryProvider);
+    final doses = ref.watch(dosesProvider(null));
     final meds = ref.watch(medicationsProvider);
     // Çevre verisi profildeki il/ilçeye göre gelir. Profil yüklenmeden
     // (null, null) gönderilir; backend o durumda profildeki konumu kullanır.
@@ -177,13 +136,11 @@ class _DashboardBody extends ConsumerWidget {
       orElse: () => (provinceCode: null, district: null),
     );
     final env = ref.watch(environmentProvider(envLoc));
-    final pef = ref.watch(latestPeakFlowProvider);
-    final todaySymptom = ref.watch(todaySymptomProvider);
 
     return SafeArea(
       child: Column(
         children: [
-          // Brand strip — keeps NefesAl visible on the main screen.
+          // Brand strip — keeps Tolera visible on the main screen.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Row(
@@ -204,16 +161,14 @@ class _DashboardBody extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  score.when(
-                    data: (s) => StatusBanner(
-                      level: s == null
-                          ? ControlLevel.partial
-                          : parseControlLevel(s.controlLevel),
-                      actScore: s?.totalScore ?? 0,
-                      trendDelta: null,
+                  courses.when(
+                    data: (list) => _TodayCard(
+                      courses: list,
+                      doses: doses.valueOrNull ?? const [],
+                      diaryDone: today.valueOrNull != null,
                     ),
-                    loading: () => const SizedBox(height: 200),
-                    error: (e, _) => StatusBanner(level: ControlLevel.partial, actScore: 0),
+                    loading: () => const SizedBox(height: 140),
+                    error: (_, __) => const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 16),
                   const AppSectionHeader(title: 'Hızlı Eylem'),
@@ -226,60 +181,51 @@ class _DashboardBody extends ConsumerWidget {
                     childAspectRatio: 1.6,
                     children: [
                       QuickAction(
-                        iconBuilder: AppIcons.pill,
-                        label: 'İlaç Al',
-                        sub: 'Bugünkü ilaçlar',
-                        color: AppColors.green,
-                        onTap: () => context.go('/home/meds'),
-                      ),
-                      QuickAction(
-                        iconBuilder: AppIcons.spark,
-                        label: 'ACT Doldur',
-                        sub: _actSubText(score),
+                        iconBuilder: (sz, c) => Icon(Icons.vaccines_rounded, size: sz, color: c),
+                        label: 'Doz kaydet',
+                        sub: 'Damla, tablet, iğne',
                         color: AppColors.brand,
-                        highlight: !_actDoneToday(score),
-                        onTap: () => context.push('/act'),
+                        onTap: () => context.push('/dose'),
                       ),
                       QuickAction(
-                        // Use the same recognisable lungs glyph as the
-                        // welcome hero. AppIcons.lung at 22px on a peach
-                        // background looked like a blob; LungGlyph keeps
-                        // its trachea + bifurcation + lobe contour at any
-                        // size, and we boost the stroke a touch for the
-                        // small tile. Colour matches the bottom-nav's
-                        // Semptom tab so the user has one consistent
-                        // visual identity for this section.
-                        iconBuilder: (s, c) =>
-                            LungGlyph(size: s, color: c, strokeScale: 1.4),
-                        label: 'Semptom',
-                        sub: todaySymptom.maybeWhen(
-                          data: (s) => s != null
-                              ? 'Bugün kaydedildi ✓'
-                              : 'Bugünü kaydet',
+                        iconBuilder: (sz, c) => Icon(Icons.edit_note_rounded, size: sz, color: c),
+                        label: 'Günlük',
+                        sub: today.maybeWhen(
+                          data: (e) => e != null ? 'Bugün kaydedildi ✓' : 'Bugünü kaydet',
                           orElse: () => 'Bugünü kaydet',
                         ),
-                        color: AppColors.red,
-                        onTap: () => context.push('/symptoms/entry'),
+                        color: AppColors.green,
+                        highlight: today.valueOrNull == null,
+                        onTap: () => context.push('/diary'),
                       ),
                       QuickAction(
-                        iconBuilder: AppIcons.trend,
-                        label: 'Peak Flow',
-                        sub: pef.maybeWhen(
-                              data: (p) => p != null && _isToday(p.measuredAt)
-                                  ? 'Bugün ölçüldü ✓'
-                                  : 'Yeni ölçüm',
-                              orElse: () => 'Yeni ölçüm',
-                            ),
-                        color: AppColors.lavender,
-                        onTap: () => context.push('/peakflow/entry'),
+                        iconBuilder: (sz, c) => Icon(Icons.report_gmailerrorred_rounded, size: sz, color: c),
+                        label: 'Yan etki',
+                        sub: 'Reaksiyon bildir',
+                        color: AppColors.red,
+                        onTap: () => context.push('/reaction'),
                       ),
+                      if ((courses.valueOrNull ?? const <AitCourse>[]).any((c) => c.isVenom))
+                        QuickAction(
+                          iconBuilder: (sz, c) => Icon(Icons.emoji_nature_rounded, size: sz, color: c),
+                          label: 'Arı sokması',
+                          sub: 'Sokulma kaydet',
+                          color: const Color(0xFFD98E04),
+                          onTap: () => context.push('/stings'),
+                        )
+                      else
+                        QuickAction(
+                          iconBuilder: (sz, c) => Icon(Icons.fact_check_outlined, size: sz, color: c),
+                          label: 'Ölçekler',
+                          sub: 'Hayat kalitesi',
+                          color: AppColors.lavender,
+                          onTap: () => context.push('/questionnaires'),
+                        ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  const ExerciseTodayCard(),
                   const SizedBox(height: 20),
                   AppSectionHeader(
-                    title: 'Bugünkü İlaçlar',
+                    title: 'Semptomatik ilaçlar',
                     actionLabel: 'Tümü →',
                     onAction: () => context.go('/home/meds'),
                   ),
@@ -368,38 +314,11 @@ class _DashboardBody extends ConsumerWidget {
                     loading: () => const SizedBox(height: 100),
                     error: (_, __) => const SizedBox.shrink(),
                   ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: score.when(
-                          data: (s) => ActMini(
-                            score: s,
-                            onTap: () => context.push('/act'),
-                          ),
-                          loading: () => const ActMini(score: null),
-                          error: (_, __) => const ActMini(score: null),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: pef.when(
-                          data: (p) => PefMini(
-                            value: p?.pefValue,
-                            zone: p?.zone,
-                            onTap: () => context.push('/peakflow/history'),
-                          ),
-                          loading: () => const PefMini(value: null, zone: null),
-                          error: (_, __) => const PefMini(value: null, zone: null),
-                        ),
-                      ),
-                    ],
-                  ),
                   const SizedBox(height: 8),
                   const MedicalDisclaimer(),
                   const CitationFooter(
-                    label: 'GINA 2026 Asthma Strategy Report',
-                    url: 'https://ginasthma.org/reports/',
+                    label: 'EAACI Allergen Immunotherapy Guidelines',
+                    url: 'https://eaaci.org/guidelines/',
                   ),
                 ],
               ),
@@ -427,10 +346,10 @@ class _EmptyMeds extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text('Henüz ilaç eklemedin',
+            Text('Semptomatik ilaç eklenmedi',
                 style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text('İlk ilacını ekleyerek başla', style: AppTextStyles.small),
+            Text('Antihistaminik, burun spreyi gibi ilaçlarını ekleyebilirsin', style: AppTextStyles.small),
           ],
         ),
       ),
@@ -508,6 +427,88 @@ class _NotifBell extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+/// Bugünkü durum: aktif tedavi, sıradaki doz ve günlük kaydı.
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({required this.courses, required this.doses, required this.diaryDone});
+  final List<AitCourse> courses;
+  final List<AitDose> doses;
+  final bool diaryDone;
+
+  @override
+  Widget build(BuildContext context) {
+    if (courses.isEmpty) {
+      return AppCard(
+        background: AppColors.brandTint,
+        onTap: () => context.push('/courses/new'),
+        child: Row(children: [
+          const Icon(Icons.add_circle_rounded, color: AppColors.brand, size: 36),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('İmmünoterapini ekle', style: AppTextStyles.subtitle),
+              Text('Ürün, başlangıç tarihi ve doz düzenini gir; takibe başlayalım.', style: AppTextStyles.small),
+            ]),
+          ),
+        ]),
+      );
+    }
+    final now = DateTime.now();
+    bool takenToday(AitCourse c) => doses.any((d) =>
+        d.courseId == c.id && d.status == 'taken' && d.takenAt != null &&
+        d.takenAt!.year == now.year && d.takenAt!.month == now.month && d.takenAt!.day == now.day);
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Bugün', style: AppTextStyles.sectionLabel),
+        const SizedBox(height: 8),
+        for (final c in courses)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InkWell(
+              onTap: () => context.push('/courses/${c.id}'),
+              child: Row(children: [
+                Icon(
+                  c.isScit
+                      ? Icons.event_available_rounded
+                      : (takenToday(c) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded),
+                  color: c.isScit ? AppColors.brand : (takenToday(c) ? AppColors.green : AppColors.ink3),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(c.title, style: AppTextStyles.bodyBold),
+                    Text(
+                      c.isScit
+                          ? (c.nextDoseDue != null ? 'Sıradaki enjeksiyon: ${trDate(c.nextDoseDue!)}' : 'Enjeksiyon tarihini kaydet')
+                          : (takenToday(c) ? 'Bugünkü doz alındı' : 'Bugünkü doz bekleniyor'),
+                      style: AppTextStyles.small,
+                    ),
+                  ]),
+                ),
+                if (!c.isScit && !takenToday(c))
+                  TextButton(onPressed: () => context.push('/dose?course=${c.id}'), child: const Text('Aldım')),
+              ]),
+            ),
+          ),
+        const Divider(height: 16),
+        InkWell(
+          onTap: () => context.push('/diary'),
+          child: Row(children: [
+            Icon(diaryDone ? Icons.check_circle_rounded : Icons.edit_note_rounded,
+                color: diaryDone ? AppColors.green : AppColors.yellow),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(diaryDone ? 'Bugünkü günlük kaydedildi' : 'Bugünkü belirti–ilaç günlüğünü doldur',
+                  style: AppTextStyles.bodyBold),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.ink3),
+          ]),
+        ),
+      ]),
     );
   }
 }

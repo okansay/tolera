@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nefestal/domain/legal/consent_texts.dart';
-import 'package:nefestal/presentation/widgets/common/app_button.dart';
-import 'package:nefestal/presentation/widgets/common/consent_reader.dart';
+import 'package:tolera/domain/legal/consent_texts.dart';
+import 'package:tolera/presentation/widgets/common/app_button.dart';
+import 'package:tolera/presentation/widgets/common/consent_reader.dart';
 
 void main() {
   testWidgets('kabul düğmesi metin sonuna kadar okunmadan çalışmaz', (t) async {

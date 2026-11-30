@@ -1,11 +1,11 @@
 # Run: dart run flutter_native_splash:create
 flutter_native_splash:
   color: "#FAF8F5"
-  image: assets/icons/splash_logo.png   # gülen akciğer (ikon ön planı)
+  image: assets/icons/splash_logo.png   # Tolera kalkan
   android_12:
     color: "#FAF8F5"
     image: assets/icons/splash_logo.png
-    icon_background_color: "#A3E8F4"
+    icon_background_color: "#14B8A6"
   ios: true
   android: true
   web: false

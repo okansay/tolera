@@ -60,7 +60,7 @@ class SettingsScreen extends ConsumerWidget {
                           _Row(
                             label: 'Gizlilik Politikası (web)',
                             value: 'Aç',
-                            onTap: () => _open('https://astim.net/privacy.html'),
+                            onTap: () => _open('https://ait.turkpediatri.com/privacy.html'),
                           ),
                           _Row(
                             label: 'Lisanslar',
@@ -71,7 +71,7 @@ class SettingsScreen extends ConsumerWidget {
                               if (!context.mounted) return;
                               showLicensePage(
                                 context: context,
-                                applicationName: 'NefesAl',
+                                applicationName: 'Tolera',
                                 applicationVersion: info.version,
                               );
                             },
@@ -119,7 +119,7 @@ Future<void> _openAccountDeletion() async {
   // if we don't have a stored email for some reason (shouldn't happen
   // because Settings sits behind the auth gate).
   final email = await TokenStorage.readEmail();
-  final uri = Uri.parse('https://astim.net/account-deletion.html').replace(
+  final uri = Uri.parse('https://ait.turkpediatri.com/account-deletion.html').replace(
     queryParameters: email != null && email.isNotEmpty
         ? {'email': email}
         : null,

@@ -10,7 +10,6 @@ import '../../core/network/dio_client.dart';
 import '../../core/network/remembered_accounts.dart';
 import '../../core/network/token_storage.dart';
 import '../../core/notifications/notification_service.dart';
-import 'exercise_provider.dart';
 
 /// E-posta karşılaştırması büyük/küçük harf duyarsız: telefon klavyesinin
 /// ilk harfi büyütmesi ya da sondaki boşluk yüzünden giriş başarısız olmasın.
@@ -225,10 +224,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     // Stop targeting this device before we lose the JWT
     await NotificationService.unregisterToken();
     await TokenStorage.clear();
-    // Bir sonraki kullanıcı bu cihazdaki egzersiz ilerlemesini görmesin
-    await ExerciseProgressStore.clearAll();
-    await ExerciseProgressStore.clearConsent();
-    await NotificationService.cancelExerciseReminders();
+    await NotificationService.cancelAllReminders();
     state = const AuthState();
   }
 }

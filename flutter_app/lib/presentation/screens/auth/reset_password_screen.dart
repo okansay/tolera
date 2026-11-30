@@ -11,7 +11,7 @@ import '../../widgets/common/app_text_field.dart';
 import '../../widgets/common/app_top_bar.dart';
 
 /// Reached via the link in the password-reset email:
-/// https://astim.net/auth/reset-password?token=XXX
+/// https://ait.turkpediatri.com/auth/reset-password?token=XXX
 class ResetPasswordScreen extends ConsumerStatefulWidget {
   const ResetPasswordScreen({super.key, required this.token});
   final String token;

@@ -1,11 +1,11 @@
 {
-  "name": "NefesAl",
-  "short_name": "NefesAl",
+  "name": "Tolera",
+  "short_name": "Tolera",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#FAF8F5",
-  "theme_color": "#0B5FFF",
-  "description": "Astım takip uygulaması — semptom, ilaç, peak flow, hekim raporu",
+  "theme_color": "#0F766E",
+  "description": "Alerjen immünoterapisi takip uygulaması — semptom, ilaç, peak flow, hekim raporu",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// NefesAl marka işareti — uygulama ikonuyla aynı "gülen akciğer" görseli.
+/// Tolera marka işareti — uygulama ikonuyla aynı kalkan görseli.
 ///
 /// Açılış, karşılama ve ana ekranda kullanılır; launcher ikonuyla birebir
 /// aynı görünmesi için ikon setinden üretilen raster kullanılır
@@ -8,14 +8,14 @@ import 'package:flutter/material.dart';
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 88, this.glow = true}) : bare = false;
 
-  /// Zeminsiz, yalnızca akciğer figürü — küçük boyutlarda (ana ekran
+  /// Zeminsiz, yalnızca kalkan figürü — küçük boyutlarda (ana ekran
   /// başlığı) kare zemin figürü küçülttüğü için bu kullanılır.
   const BrandMark.bare({super.key, this.size = 44})
       : glow = false,
         bare = true;
 
   static const asset = 'assets/icons/brand_mark.png';
-  static const bareAsset = 'assets/icons/brand_lungs.png';
+  static const bareAsset = 'assets/icons/brand_glyph.png';
 
   final double size;
   final bool glow;
@@ -35,7 +35,7 @@ class BrandMark extends StatelessWidget {
         boxShadow: glow
             ? const [
                 BoxShadow(
-                  color: Color(0x3326A6C4),
+                  color: Color(0x330F766E),
                   blurRadius: 28,
                   offset: Offset(0, 14),
                 ),
@@ -57,13 +57,12 @@ class BrandMark extends StatelessWidget {
 }
 
 
-/// "NefesAl" yazısı — ikonun nane/turkuaz paletiyle uyumlu.
-/// "Nefes" koyu deniz yeşili, "Al" turkuaz; eğik değil, yuvarlak ve dolgun.
+/// "Tolera" yazısı — ikonun turkuaz paletiyle uyumlu.
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.size = 20});
 
-  static const deep = Color(0xFF0F6E78);
-  static const aqua = Color(0xFF22AFC0);
+  static const deep = Color(0xFF0F766E);
+  static const aqua = Color(0xFF14B8A6);
 
   final double size;
 
@@ -78,8 +77,8 @@ class BrandWordmark extends StatelessWidget {
     );
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: 'Nefes', style: base.copyWith(color: deep)),
-        TextSpan(text: 'Al', style: base.copyWith(color: aqua)),
+        TextSpan(text: 'Tole', style: base.copyWith(color: deep)),
+        TextSpan(text: 'ra', style: base.copyWith(color: aqua)),
       ]),
     );
   }

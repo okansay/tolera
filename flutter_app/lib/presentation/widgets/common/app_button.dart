@@ -51,7 +51,7 @@ class AppButton extends StatelessWidget {
 
     final enabled = onPressed != null;
     final shadow = enabled && variant == AppButtonVariant.primary
-        ? const [BoxShadow(color: Color(0x400B5FFF), blurRadius: 14, offset: Offset(0, 4))]
+        ? const [BoxShadow(color: Color(0x400F766E), blurRadius: 14, offset: Offset(0, 4))]
         : <BoxShadow>[];
 
     final child = Row(

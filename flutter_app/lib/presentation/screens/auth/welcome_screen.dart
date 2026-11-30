@@ -8,7 +8,6 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/providers/auth_provider.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/brand_mark.dart';
-import '../../widgets/common/lung_glyph.dart';
 
 /// Welcome / device-roster screen.
 ///
@@ -137,7 +136,7 @@ class _BrandMark extends StatelessWidget {
         const BrandWordmark(size: 30),
         const SizedBox(height: 6),
         Text(
-          'Hoş geldin — nefes alanın yanında.',
+          'Hoş geldin — immünoterapi yolculuğunda yanındayız.',
           style: AppTextStyles.small.copyWith(color: AppColors.ink2),
         ),
       ],
@@ -161,15 +160,15 @@ class _FreshHero extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [AppColors.peach, AppColors.rose],
+                colors: [Color(0xFF14B8A6), Color(0xFF0F766E)],
               ),
             ),
             alignment: Alignment.center,
-            child: const LungGlyph(size: 96, color: Colors.white),
+            child: const Icon(Icons.shield_moon_rounded, size: 96, color: Colors.white),
           ),
           const SizedBox(height: 28),
           const Text(
-            'Astımını günden güne yönet.',
+            'İmmünoterapini adım adım takip et.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'PlusJakartaSans',
@@ -182,8 +181,8 @@ class _FreshHero extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Semptomları, ilaçları ve nefesini takip et. '
-            'Hekiminle tek dokunuşla paylaş.',
+            'Dozlarını, belirtilerini, yan etkilerini ve hayat kaliteni kaydet. '
+            'Raporunu hekimine tek dokunuşla gönder.',
             textAlign: TextAlign.center,
             style: AppTextStyles.body.copyWith(color: AppColors.ink2),
           ),

@@ -44,10 +44,10 @@ class ProfilePicker extends ConsumerWidget {
                   child: _Chip(
                     label: c.firstName,
                     emoji: '🧒',
-                    selected: selected == c.id,
+                    selected: selected == c.userId,
                     onTap: () {
-                      DioClient.selectedProfileId = c.id;
-                      ref.read(selectedProfileProvider.notifier).select(c.id);
+                      DioClient.selectedProfileId = c.userId;
+                      ref.read(selectedProfileProvider.notifier).select(c.userId);
                     },
                   ),
                 ),
@@ -197,7 +197,7 @@ class _AddChildSheetState extends State<_AddChildSheet> {
           const Text('Çocuk profili ekle', style: AppTextStyles.title),
           const SizedBox(height: 4),
           Text(
-            'Çocuğunuzun astım takibini kendi telefonunuzdan yapacaksınız. Tüm bildirimler size gelir.',
+            'Çocuğunuzun immünoterapi takibini kendi telefonunuzdan yapacaksınız. Tüm bildirimler size gelir.',
             style: AppTextStyles.small,
           ),
           const SizedBox(height: 20),

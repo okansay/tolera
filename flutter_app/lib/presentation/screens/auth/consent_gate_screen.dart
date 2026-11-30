@@ -93,7 +93,7 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                       doc: disclaimerDoc,
                       accepted: _disclaimer,
                       onChanged: (v) => setState(() => _disclaimer = v),
-                      label: 'NefesAl\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini kabul ediyorum.',
+                      label: 'Tolera\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini kabul ediyorum.',
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
@@ -102,7 +102,7 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                     const SizedBox(height: 16),
                     Text(
                       'Onay vermek istemiyorsanız hesabınızı Ayarlar › Hesap › Hesabımı Sil bölümünden '
-                      'ya da astim.net/account-deletion.html adresinden silebilirsiniz.',
+                      'ya da ait.turkpediatri.com/account-deletion.html adresinden silebilirsiniz.',
                       style: AppTextStyles.caption.copyWith(height: 1.5),
                     ),
                   ],

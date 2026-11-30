@@ -11,7 +11,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../../domain/providers/exercise_provider.dart' show ExerciseProgressStore;
 import '../constants/api_constants.dart';
 import '../network/dio_client.dart';
 import '../platform/lock_screen.dart';
@@ -49,9 +48,9 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   static const _androidChannel = AndroidNotificationChannel(
-    'nefestal_default',
-    'NefesAl bildirimleri',
-    description: 'İlaç hatırlatmaları, ACT bildirimleri, çevre uyarıları.',
+    'tolera_default',
+    'Tolera bildirimleri',
+    description: 'Doz, günlük kayıt ve ilaç hatırlatmaları.',
     importance: Importance.high,
     enableVibration: true,
     playSound: true,
@@ -224,14 +223,14 @@ class NotificationService {
     try {
       await _local.show(
         99001,
-        'NefesAl çalışıyor 👋',
+        'Tolera çalışıyor 👋',
         'Bildirim sistemi tamam. İlaç saatlerinde benzer bir uyarı alacaksın.',
         const NotificationDetails(
           android: AndroidNotificationDetails(
-            'nefestal_default',
-            'NefesAl bildirimleri',
+            'tolera_default',
+            'Tolera bildirimleri',
             channelDescription:
-                'İlaç hatırlatmaları, ACT bildirimleri, çevre uyarıları.',
+                'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high,
             priority: Priority.high,
             icon: '@mipmap/ic_launcher',
@@ -725,8 +724,7 @@ class NotificationService {
       hour: hour,
       minute: minute,
       title: 'Günlük takip 🌱',
-      body: 'Bugünkü ACT, semptom ve peak flow kayıtlarını '
-            'doldurmayı unutma.',
+      body: 'Bugün dozunu ve belirtilerini kaydetmeyi unutma.',
     );
   }
 
@@ -742,8 +740,8 @@ class NotificationService {
       id: _idDailyAct,
       hour: hour,
       minute: minute,
-      title: 'ACT zamanı ✨',
-      body: 'Bugünkü ACT skorunu girip kontrolünü tamamla.',
+      title: 'Günlük kaydı ✨',
+      body: 'Bugünkü belirti ve ilaç günlüğünü 1 dakikada doldur.',
     );
   }
 
@@ -762,15 +760,15 @@ class NotificationService {
     try {
       await _local.zonedSchedule(
         _idWeeklyAqlq,
-        'Yaşam Kalitesi 🌿',
-        'Mini-AQLQ anketini doldurmak için ~3 dakika.',
+        'Haftalık değerlendirme 🌿',
+        'Tedavine ait kısa ölçekleri doldurma zamanı.',
         fire,
         const NotificationDetails(
           android: AndroidNotificationDetails(
-            'nefestal_default',
-            'NefesAl bildirimleri',
+            'tolera_default',
+            'Tolera bildirimleri',
             channelDescription:
-                'İlaç hatırlatmaları, ACT bildirimleri, çevre uyarıları.',
+                'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high,
             priority: Priority.high,
             icon: '@mipmap/ic_launcher',
@@ -787,7 +785,7 @@ class NotificationService {
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-        payload: 'aqlq',
+        payload: 'route:/questionnaires',
       );
     } catch (e) {
       lastError = 'schedule-weekly-aqlq: $e';
@@ -895,14 +893,26 @@ class NotificationService {
   // iOS'un 64 bekleyen bildirim sınırı içinde kalmak için bilinçli tercih.
   static const int _idExerciseBase = 90100; // 90100–90113
   static const int _exerciseDays = 14;
-  static const String defaultExerciseTime = '18:00';
+  static const String defaultExerciseTime = '09:00';
 
+  // "exercise" adı geriye dönük uyumluluk için korunur; Tolera'da dil altı
+  // (SLIT) günlük doz hatırlatmasıdır.
   static const _exerciseMessages = <(String, String)>[
-    ('Nefes egzersizi zamanı 🌬️', 'Bugünkü 7 adımlık programın seni bekliyor. Haydi başlayalım!'),
-    ('Ciğerlerin seni çağırıyor 🎈', 'Balon nefesi, Haaa nefesi ve roket otur-kalk… Bugünkü egzersizlerini tamamla.'),
-    ('Süper kahraman antrenmanı 🦸', '10 dakikalık egzersiz programını yapma vakti!'),
-    ('Serini bozma ⭐', 'Bugünkü nefes ve göğüs egzersizlerini tamamlamayı unutma.'),
+    ('Dil altı doz zamanı 💧', 'Bugünkü immünoterapi dozunu alıp uygulamada işaretle.'),
+    ('İmmünoterapi hatırlatması', 'Düzenli doz, tedavinin başarısının anahtarı. Bugünkü dozunu unutma.'),
   ];
+
+  static String _todayKey() {
+    final n = DateTime.now();
+    return 'slit.done.${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+  }
+
+  /// Bugünkü SLIT dozu işaretlendi → bugünün hatırlatması iptal edilir.
+  static Future<void> markSlitDoneToday() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_todayKey(), true);
+    await rescheduleExerciseReminders(todayComplete: true);
+  }
 
   static Future<void> setExerciseTime(int hour, int minute) async {
     final p = await SharedPreferences.getInstance();
@@ -932,7 +942,8 @@ class NotificationService {
     final parts = prefs.exerciseTime.split(':');
     final hour = int.tryParse(parts.first) ?? 18;
     final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-    final done = todayComplete ?? await ExerciseProgressStore.isTodayComplete();
+    final done = todayComplete ??
+        ((await SharedPreferences.getInstance()).getBool(_todayKey()) ?? false);
 
     final now = tz.TZDateTime.now(tz.local);
     var slot = 0;
@@ -952,10 +963,10 @@ class NotificationService {
           fire,
           const NotificationDetails(
             android: AndroidNotificationDetails(
-              'nefestal_default',
-              'NefesAl bildirimleri',
+              'tolera_default',
+              'Tolera bildirimleri',
               channelDescription:
-                  'İlaç hatırlatmaları, ACT bildirimleri, çevre uyarıları.',
+                  'Doz, günlük kayıt ve ilaç hatırlatmaları.',
               importance: Importance.high,
               priority: Priority.high,
               icon: '@mipmap/ic_launcher',
@@ -970,7 +981,7 @@ class NotificationService {
           androidScheduleMode: await _scheduleMode(),
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
-          payload: 'route:/exercise',
+          payload: 'route:/dose',
         );
       } catch (e) {
         lastError = 'schedule-exercise: $e';
@@ -998,10 +1009,10 @@ class NotificationService {
         fire,
         const NotificationDetails(
           android: AndroidNotificationDetails(
-            'nefestal_default',
-            'NefesAl bildirimleri',
+            'tolera_default',
+            'Tolera bildirimleri',
             channelDescription:
-                'İlaç hatırlatmaları, ACT bildirimleri, çevre uyarıları.',
+                'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high,
             priority: Priority.high,
             icon: '@mipmap/ic_launcher',
@@ -1053,10 +1064,10 @@ class NotificationService {
         fire,
         const NotificationDetails(
           android: AndroidNotificationDetails(
-            'nefestal_default',
-            'NefesAl bildirimleri',
+            'tolera_default',
+            'Tolera bildirimleri',
             channelDescription:
-                'İlaç hatırlatmaları, ACT bildirimleri, çevre uyarıları.',
+                'Doz, günlük kayıt ve ilaç hatırlatmaları.',
             importance: Importance.high,
             priority: Priority.high,
             icon: '@mipmap/ic_launcher',
@@ -1157,10 +1168,10 @@ class NotificationService {
       notif.body,
       const NotificationDetails(
         android: AndroidNotificationDetails(
-          'nefestal_default',
-          'NefesAl bildirimleri',
+          'tolera_default',
+          'Tolera bildirimleri',
           channelDescription:
-              'İlaç hatırlatmaları, ACT bildirimleri, çevre uyarıları.',
+              'Doz, günlük kayıt ve ilaç hatırlatmaları.',
           importance: Importance.high,
           priority: Priority.high,
           icon: '@mipmap/ic_launcher',

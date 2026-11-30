@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nefestal/core/network/offline.dart';
+import 'package:tolera/core/network/offline.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// İnterneti açıp kapatabildiğimiz sahte ağ.
@@ -27,8 +27,6 @@ class FakeNet implements HttpClientAdapter {
       ];
     } else if (p == '/api/v1/medications/logs/') {
       body = [];
-    } else if (p == '/api/v1/scores/latest' || p == '/api/v1/symptoms/today') {
-      body = null;
     } else {
       body = {'ok': true};
     }
@@ -49,7 +47,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     net = FakeNet();
-    dio = Dio(BaseOptions(baseUrl: 'https://astim.net'))..httpClientAdapter = net;
+    dio = Dio(BaseOptions(baseUrl: 'https://ait.turkpediatri.com'))..httpClientAdapter = net;
     dio.interceptors.add(OfflineInterceptor());
     OfflineStore.start(dio);
   });
@@ -65,13 +63,15 @@ void main() {
     final cached = await dio.get('/api/v1/medications/');
     expect((cached.data as List).first['name'], 'Ventolin');
 
-    final sym = await dio.post('/api/v1/symptoms/', data: {'cough': 2});
-    expect(sym.data['id'], startsWith('yerel-'));
-    expect(sym.data['recorded_at'], isNotNull);
+    final dose = await dio.post('/api/v1/doses/', data: {'course_id': 'c1', 'taken_at': '2026-11-30T06:00:00Z'});
+    expect(dose.data['id'], startsWith('yerel-'));
+    expect(dose.data['taken_at'], '2026-11-30T06:00:00Z');
 
-    final act = await dio.post('/api/v1/scores/act', data: {'q1': 4, 'q2': 4, 'q3': 4, 'q4': 4, 'q5': 3});
-    expect(act.data['total_score'], 19);
-    expect(act.data['control_level'], 'partial');
+    final diary = await dio.put('/api/v1/diary/', data: {
+      'entry_date': '2026-11-30', 'nasal_obstruction': 3, 'rhinorrhea': 3, 'sneezing': 0,
+      'nasal_itching': 0, 'ocular_itching': 0, 'ocular_watering': 0, 'meds_used': ['incs']});
+    expect(diary.data['csms'], 3.0);
+    expect(diary.data['dms'], 2);
 
     final use = await dio.post('/api/v1/medications/$med/use', data: {'amount': 2});
     expect(use.data['doses_remaining'], 58);
@@ -94,36 +94,28 @@ void main() {
     await OfflineStore.flush();
     expect(await OfflineStore.queue(), isEmpty);
     final posts = net.sent.where((s) => s.startsWith('POST')).toList();
-    expect(posts.length, 5);
-    expect(posts.first, contains('/api/v1/symptoms/'));
-    expect(posts.first, contains('client_time'));
-    expect(posts[2], contains('used_at'));
+    expect(posts.length, 4);
+    expect(posts.first, contains('/api/v1/doses/'));
+    expect(posts[1], contains('used_at'));
+    expect(net.sent.where((x) => x.startsWith('PUT')).single, contains('/api/v1/diary/'));
   });
 
   test('çıkışta önbellek ve kuyruk silinir', () async {
     await dio.get('/api/v1/medications/');
     net.online = false;
-    await dio.post('/api/v1/peakflow/', data: {'pef_value': 250});
+    await dio.post('/api/v1/doses/', data: {'course_id': 'c1'});
     await OfflineStore.clearAll();
     expect(await OfflineStore.queue(), isEmpty);
     expect(() => dio.get('/api/v1/medications/'), throwsA(isA<DioException>()));
   });
 
-  test('internetsiz ACT/semptom: ana sayfa "bugün yapıldı" görür, gönderince sinyal gelir', () async {
-    expect((await dio.get('/api/v1/scores/latest')).data, isNull);
-    await dio.get('/api/v1/symptoms/today');
+  test('internetsiz günlük: kuyruğa alınır, gönderince sinyal gelir', () async {
     net.online = false;
-    await dio.post('/api/v1/scores/act', data: {'q1': 4, 'q2': 4, 'q3': 3, 'q4': 4, 'q5': 4});
-    await dio.post('/api/v1/symptoms/', data: {'cough': 1});
-    final l = (await dio.get('/api/v1/scores/latest')).data as Map;
-    expect(l['total_score'], 19);
-    expect(DateTime.parse(l['scored_at'] as String).toLocal().day, DateTime.now().day);
-    expect((await dio.get('/api/v1/symptoms/today')).data, isNotNull);
-
+    await dio.put('/api/v1/diary/', data: {'entry_date': '2026-11-30', 'meds_used': <String>[]});
     final before = OfflineStore.synced.value;
     net.online = true;
     await OfflineStore.flush();
     expect(OfflineStore.synced.value, before + 1);
-    expect(net.sent.where((x) => x.startsWith('POST')).length, 2);
+    expect(net.sent.where((x) => x.startsWith('PUT')).length, 1);
   });
 }

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nefestal/domain/models/med_catalog.dart';
-import 'package:nefestal/domain/models/medication.dart';
+import 'package:tolera/domain/models/med_catalog.dart';
+import 'package:tolera/domain/models/medication.dart';
 
 Medication _m(String freq, DateTime? start) => Medication(
       id: '1', name: 'X', type: 'biologic', frequency: freq, startDate: start);

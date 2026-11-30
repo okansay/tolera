@@ -4,7 +4,7 @@
 /// sürümü onayladığını saklar (profiles.consent_version).
 library;
 
-const consentVersion = '2026-10-21';
+const consentVersion = '2026-11-30';
 
 class ConsentSection {
   const ConsentSection(this.title, this.paragraphs);
@@ -25,18 +25,19 @@ const kvkkDoc = ConsentDoc(
   sections: [
     ConsentSection(null, [
       'Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) madde 10 uyarınca, '
-          'NefesAl uygulamasını kullanırken kişisel verilerinizin nasıl işlendiğini açıklar. '
+          'Tolera uygulamasını kullanırken kişisel verilerinizin nasıl işlendiğini açıklar. '
           'Sürüm: $consentVersion.',
     ]),
     ConsentSection('1. Veri sorumlusu', [
-      'NefesAl Geliştirme Ekibi (astim.net). Başvuru ve sorularınız için: okandolu@gmail.com. '
-          'Bu metnin aynısı astim.net/privacy.html adresinde de yayımlanmaktadır.',
+      'Tolera Geliştirme Ekibi (ait.turkpediatri.com). Başvuru ve sorularınız için: okandolu@gmail.com. '
+          'Bu metnin aynısı ait.turkpediatri.com/privacy.html adresinde de yayımlanmaktadır.',
     ]),
     ConsentSection('2. İşlenen kişisel veriler', [
       '• Kimlik ve iletişim: ad, soyad, doğum tarihi, cinsiyet (isteğe bağlı), e-posta adresi.',
-      '• Sağlık verileri (özel nitelikli): astım tipi ve tanı yılı, ilaçlar ve kullanım kayıtları, '
-          'semptom günlüğü, zirve akım (PEF) ölçümleri, ACT/C-ACT ve Mini-AQLQ sonuçları, eylem planı, '
-          'egzersiz programı kayıtları ve egzersiz onayı.',
+      '• Sağlık verileri (özel nitelikli): alerjen immünoterapisi bilgileri (alerjenler, ürün, uygulama '
+          'yolu, protokol, tarihler, triptaz düzeyi, adrenalin otoenjektörü), doz kayıtları, belirti–ilaç '
+          'günlüğü ve skorları, yan etki ve arı sokması kayıtları, ölçek (anket) yanıtları, semptomatik '
+          'ilaçlar ve kullanım kayıtları.',
       '• Konum: yalnızca profilde seçtiğiniz il ve ilçe (GPS/kesin konum kullanılmaz).',
       '• Hekim bilgileri (isteğe bağlı): hekim adı, e-posta adresi, klinik.',
       '• Araştırma takip numarası (isteğe bağlı): hekiminizin verdiği numara.',
@@ -46,7 +47,7 @@ const kvkkDoc = ConsentDoc(
     ]),
     ConsentSection('3. İşleme amaçları', [
       '• Hesabınızı oluşturmak ve yönetmek.',
-      '• Astım takibinizi kaydetmek, size grafik, özet ve hatırlatma sunmak.',
+      '• İmmünoterapi takibinizi kaydetmek, size grafik, özet ve hatırlatma sunmak.',
       '• İl/ilçenize göre hava kalitesi ve polen bilgisi göstermek.',
       '• İstediğinizde hekiminize PDF rapor göndermek.',
       '• Araştırma takip numarası girdiyseniz, ilgili bilimsel çalışma kapsamında verilerinizin '
@@ -60,7 +61,8 @@ const kvkkDoc = ConsentDoc(
           'Aşağıdaki yurt dışı aktarım KVKK md. 9 uyarınca açık rızanıza dayanır.',
     ]),
     ConsentSection('5. Aktarım', [
-      '• Verileriniz Türkiye\'deki sunucularda saklanır.',
+      '• Verileriniz Almanya\'da (Avrupa Birliği) bulunan, yalnızca bu uygulamaya ayrılmış sunucu '
+          'ortamında, şifreli bağlantıyla erişilerek saklanır. Bu yurt dışı aktarım açık rızanıza dayanır.',
       '• Araştırma takip numarası girdiyseniz: çalışmayı yürüten yetkili hekim ve araştırmacılar '
           'verilerinizi kişiye özel hesapla girilen, şifre korumalı yönetim panelinden görebilir ve dışa '
           'aktarabilir; her görüntüleme kayıt altına alınır. Bilimsel yayınlarda yalnızca kimliksiz, toplu '
@@ -112,26 +114,26 @@ const disclaimerDoc = ConsentDoc(
   title: 'Tıbbi Bilgilendirme',
   acceptLabel: 'Okudum, kabul ediyorum',
   sections: [
-    ConsentSection('NefesAl tedavinin yerine geçmez', [
-      'NefesAl bir takip ve hatırlatma aracıdır. Tanı koymaz, tedavi önermez ve hekim muayenesinin '
-          'yerine geçmez. İlaç, doz ve eylem planı kararlarını hekiminizle birlikte verin.',
+    ConsentSection('Tolera tedavinin yerine geçmez', [
+      'Tolera bir takip ve hatırlatma aracıdır. Tanı koymaz, tedavi önermez ve hekim muayenesinin '
+          'yerine geçmez. İmmünoterapi dozu, doz atlama/erteleme ve ilaç kararlarını hekiminizle birlikte verin.',
     ]),
     ConsentSection('İlaçlarınızı kendiniz değiştirmeyin', [
       'Uygulamadaki uyarılar, skor yorumları ve hatırlatmalar genel bilgi amaçlıdır; hekiminizin '
-          'önerisinin yerine geçmez. Belirtileriniz kötüleşirse ya da kontrol skorunuz düşerse hekiminize başvurun.',
+          'önerisinin yerine geçmez. Yan etki dereceleri işaretlediğiniz belirtilerden hesaplanan önerilerdir; '
+          'kesin değerlendirmeyi hekiminiz yapar.',
     ]),
     ConsentSection('Acil durumda 112', [
-      'Nefes almakta veya konuşmakta zorlanma, dudaklarda ya da tırnaklarda morarma, kurtarıcı ilaca '
-          'yanıt alamama, göğüs kafesinin belirgin içe çekilmesi gibi durumlarda vakit kaybetmeden 112\'yi '
-          'arayın. Uygulamanın bildirim ve uyarılarını beklemeyin.',
+      'Doz ya da arı sokması sonrası nefes darlığı, hırıltı, boğazda sıkışma, ses kısıklığı, yaygın kurdeşen, '
+          'baş dönmesi veya bayılma hissi olursa hekiminizin verdiği adrenalin otoenjektörünü uygulayın ve '
+          'vakit kaybetmeden 112\'yi arayın. Uygulamanın uyarılarını beklemeyin.',
     ]),
-    ConsentSection('Egzersiz programı', [
-      'Solunum ve göğüs egzersizleri hekiminizin onayıyla yapılmalıdır. Egzersiz sırasında nefes darlığı, '
-          'hırıltı, göğüs ağrısı veya baş dönmesi olursa hemen durun; çocuklar egzersizleri bir yetişkin '
-          'gözetiminde yapmalıdır.',
+    ConsentSection('Enjeksiyonlar', [
+      'Enjeksiyon (SCIT/VIT) dozları yalnızca sağlık kuruluşunda, acil müdahale olanağı bulunan ortamda '
+          'uygulanmalı ve sonrasında hekiminizin önerdiği süre (genellikle en az 30 dakika) gözlemde kalınmalıdır.',
     ]),
     ConsentSection('Hatırlatmalar', [
-      'İlaç hatırlatmaları telefonunuzun ayarlarına, pil tasarrufu ve bildirim izinlerine bağlıdır ve '
+      'Doz ve ilaç hatırlatmaları telefonunuzun ayarlarına, pil tasarrufu ve bildirim izinlerine bağlıdır ve '
           'her koşulda çalışacağı garanti edilemez. İlaçlarınızı yalnızca hatırlatmaya güvenerek takip etmeyin.',
     ]),
     ConsentSection('Bilgilerin doğruluğu', [
@@ -139,7 +141,7 @@ const disclaimerDoc = ConsentDoc(
           'güncel ve doğru tutmak sizin sorumluluğunuzdadır.',
     ]),
     ConsentSection('Kabul', [
-      'Bu metni okudum ve anladım. NefesAl\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini '
+      'Bu metni okudum ve anladım. Tolera\'ın tıbbi tedavinin ve hekim önerisinin yerine geçmediğini '
           'kabul ediyorum.',
     ]),
   ],

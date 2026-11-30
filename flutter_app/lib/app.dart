@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 
-class NefesAlApp extends ConsumerWidget {
-  const NefesAlApp({super.key});
+class ToleraApp extends ConsumerWidget {
+  const ToleraApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -17,7 +17,7 @@ class NefesAlApp extends ConsumerWidget {
     // audit every screen and read theme-aware colors, we force light
     // so the app always looks the way it was designed.
     return MaterialApp.router(
-      title: 'NefesAl',
+      title: 'Tolera',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,

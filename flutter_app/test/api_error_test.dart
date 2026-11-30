@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nefestal/core/network/api_error.dart';
-import 'package:nefestal/domain/providers/auth_provider.dart';
+import 'package:tolera/core/network/api_error.dart';
+import 'package:tolera/domain/providers/auth_provider.dart';
 
 DioException _resp(int code, dynamic data) {
   final req = RequestOptions(path: '/api/v1/auth/register');

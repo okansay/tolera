@@ -1,5 +1,5 @@
-name: nefestal
-description: NefesAl — Astım takip mobil uygulaması
+name: tolera
+description: Tolera — Alerjen immünoterapisi takip uygulaması
 publish_to: 'none'
 version: 1.1.1+36
 
@@ -23,8 +23,6 @@ dependencies:
   dio: ^5.7.0
 
   # Local DB
-  drift: ^2.20.0
-  sqlite3_flutter_libs: ^0.5.24
   path_provider: ^2.1.4
   path: ^1.9.0
 
@@ -58,8 +56,6 @@ dependencies:
   package_info_plus: ^8.0.2
   vibration: ^2.0.1
   share_plus: ^12.0.2
-  # Egzersiz yönergelerinin kayıtlı sesleri (assets/voice)
-  audioplayers: ^6.1.0
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.1
@@ -67,7 +63,6 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
-  drift_dev: ^2.20.0
   build_runner: ^2.4.13
 
 flutter:
@@ -75,9 +70,8 @@ flutter:
   generate: true
   assets:
     - assets/icons/brand_mark.png
-    - assets/icons/brand_lungs.png
+    - assets/icons/brand_glyph.png
     - assets/data/
-    - assets/voice/
   fonts:
     - family: PlusJakartaSans
       fonts:

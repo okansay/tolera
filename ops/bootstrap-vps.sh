@@ -118,8 +118,8 @@ cat > /etc/systemd/system/tolera-agent.timer <<EOF
 Description=Tolera: 2 dakikada bir GitHub'ı kontrol et
 
 [Timer]
-OnBootSec=2min
-OnUnitInactiveSec=2min
+OnCalendar=*:0/2
+RandomizedDelaySec=15
 Persistent=true
 
 [Install]

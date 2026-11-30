@@ -91,11 +91,11 @@ function shell(inner) {
   const h = location.hash || "#/";
   const cur = NAV.find(([href]) => (href === "#/" ? h === "#/" || h === "" : h.startsWith(href)));
   return `<div class="topbar noprint"><button class="menu ghost" id="menu" aria-label="Menü">☰</button>
-    <span class="brand"><span class="wm"><b>Ai</b><em>T</em><i>akip</i></span><span class="tag">Panel</span></span>
+    <span class="brand"><span class="wm"><b>Ai</b><img class="t" src="t.svg" alt="T"><i>akip</i></span><span class="tag">Panel</span></span>
     <span class="cur">${cur ? cur[1] : ""}</span></div>
     <div class="scrim" id="scrim"></div>
     <div class="shell"><aside class="side" id="side">
-    <div class="brand"><span class="wm"><b>Ai</b><em>T</em><i>akip</i></span><span class="tag">Panel</span></div>
+    <div class="brand"><span class="wm"><b>Ai</b><img class="t" src="t.svg" alt="T"><i>akip</i></span><span class="tag">Panel</span></div>
     <nav class="nav">${NAV.map(([href, t]) => {
       const on = href === "#/" ? h === "#/" || h === "" : h.startsWith(href);
       return `<a href="${href}" class="${on ? "on" : ""}">${t}</a>`;
@@ -144,7 +144,7 @@ async function loadStudies() {
 
 // ── Giriş ───────────────────────────────────────────────────────────────
 function viewLogin() {
-  $app.innerHTML = `<div class="login"><div class="brand" style="justify-content:center"><span class="wm"><b>Ai</b><em>T</em><i>akip</i></span><span class="tag">Panel</span></div>
+  $app.innerHTML = `<div class="login"><div class="brand" style="justify-content:center"><span class="wm"><b>Ai</b><img class="t" src="t.svg" alt="T"><i>akip</i></span><span class="tag">Panel</span></div>
   <div class="card" id="lc">
     <h2>Giriş</h2>
     <input id="em" type="email" placeholder="E-posta" autocomplete="username">

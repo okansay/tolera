@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// AiTakip marka işareti — uygulama ikonuyla aynı kalkan görseli.
 ///
@@ -66,6 +67,8 @@ class BrandWordmark extends StatelessWidget {
   /// Logodaki arı/çiçek kehribarı (açık zeminde okunur koyu tonu)
   static const amber = Color(0xFFE39B0B);
 
+  static const tAsset = 'assets/icons/t_ornate.svg';
+
   final double size;
 
   @override
@@ -77,13 +80,28 @@ class BrandWordmark extends StatelessWidget {
       letterSpacing: -0.03 * size,
       height: 1.0,
     );
-    return Text.rich(
-      TextSpan(children: [
-        // AİT + Takip ortak "T" harfini paylaşır: büyük ve kehribar renkte
-        TextSpan(text: 'Ai', style: base.copyWith(color: deep)),
-        TextSpan(text: 'T', style: base.copyWith(color: amber, fontSize: size * 1.38, letterSpacing: 0)),
-        TextSpan(text: 'akip', style: base.copyWith(color: deep)),
-      ]),
+    // AİT + Takip ortak "T" harfini paylaşır: kıvrık uçlu, kehribar renkli süslü T
+    final tH = size * 1.42;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text('Ai', style: base.copyWith(color: deep)),
+        Padding(
+          padding: EdgeInsets.only(left: size * 0.02, right: size * 0.01, bottom: size * 0.04),
+          // Üst çizgi "a"nın üzerine taşabilsin diye yerleşim genişliği daraltılır
+          child: SizedBox(
+            width: tH * 120 / 130 * 0.84,
+            height: tH,
+            child: OverflowBox(
+              alignment: Alignment.centerLeft,
+              maxWidth: tH * 120 / 130,
+              child: SvgPicture.asset(tAsset, height: tH, width: tH * 120 / 130),
+            ),
+          ),
+        ),
+        Text('akip', style: base.copyWith(color: deep)),
+      ],
     );
   }
 }

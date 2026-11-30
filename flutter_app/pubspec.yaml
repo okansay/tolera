@@ -71,6 +71,7 @@ flutter:
   assets:
     - assets/icons/brand_mark.png
     - assets/icons/brand_glyph.png
+    - assets/icons/t_ornate.svg
     - assets/data/
   fonts:
     - family: PlusJakartaSans

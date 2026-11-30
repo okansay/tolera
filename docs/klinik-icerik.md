@@ -29,33 +29,23 @@ dokuz alanı), Kappen J ve ark. *Allergy* 2023, doi:10.1111/all.15817 (astımda 
 Sturm GJ ve ark. *Allergy* 2018;73:744-64 (venom), Bousquet J ve ark. ARIA-EAACI dijital
 biyobelirteç raporu (CSMS, VAS, EQ-5D, iş verimliliği).
 
-| Kod | Ölçek | Yaş | Grup / koşul | Sıklık | Lisans | Türkçe geçerlilik |
-|---|---|---|---|---|---|---|
-| carat | CARAT10 | ≥12 | aero | başlangıç + 4 haftada bir | ücretsiz (kayıt) | Clin Respir J 2021, doi:10.1111/crj.13428 |
-| caratkids | CARATKids | 6–12 | aero | başlangıç + 4 haftada bir | ücretsiz | J Asthma 2019, doi:10.1080/02770903.2018.1534969 |
-| rcat | RCAT | ≥12 | aero | başlangıç + 4 haftada bir | geliştirici izni | — |
-| acs | Allergy-Control-SCORE | ≥12 | aero | 4 haftada bir | tescilli | — |
-| rqlq_s | RQLQ(S) | ≥18 | aero | başlangıç + 3 ayda bir | QOL Technologies | Allergol Immunopathol 2009 |
-| mini_rqlq | Mini-RQLQ | ≥18 | aero | başlangıç + 3 ayda bir | QOL Technologies | aynı çalışma |
-| adol_rqlq | AdolRQLQ | 12–17 | aero | başlangıç + 3 ayda bir | QOL Technologies | — |
-| prqlq | PRQLQ | 6–12 | aero | başlangıç + 3 ayda bir | QOL Technologies | 2009 |
-| gina_control | GINA semptom kontrolü (4 soru) | ≥6 | aero + astım | 4 haftada bir | ölçütler GINA, Türkçe ifade Tolera (yerleşik) | — |
-| act | ACT | ≥12 | aero + astım | 4 haftada bir | QualityMetric/GSK | Uysal MA ve ark. Qual Life Res 2013 |
-| cact | c-ACT | 4–11 | aero + astım | 4 haftada bir | QualityMetric/GSK | Sekerel BE ve ark. Qual Life Res 2012 |
-| acq5 | ACQ-5 | ≥6 | aero + astım | 4 haftada bir | QOL Technologies | — |
-| aqlq_s / mini_aqlq | AQLQ(S) / Mini-AQLQ | ≥17 | aero + astım | 3 ayda bir | QOL Technologies | — |
-| paqlq | PAQLQ(S) | 7–17 | aero + astım | 3 ayda bir | QOL Technologies | — |
-| vqlq | VQLQ | ≥17 | venom | başlangıç + yılda bir | Oude Elberink | Sin BA ve ark. SpringerPlus 2016 |
-| eoo | Sonuç Beklentisi | ≥17 | venom | başlangıç + yılda bir | Oude Elberink | VQLQ-T ile birlikte |
-| chvaqols | CHVAQoLS | 7–17 | venom | başlangıç + yılda bir | geliştirici izni | — |
-| aai_readiness | Acil durum hazırlığı (5 soru) | ≥6 | venom ya da otoenjektörü olan | başlangıç + 3 ayda bir | Tolera (yerleşik) | — |
-| hads | HADS | ≥18 | venom | başlangıç + 6 ayda bir | GL Assessment | Aydemir Ö ve ark. 1997 (kesme A≥10, D≥7) |
-| gad7 | GAD-7 | ≥18 | venom | başlangıç + 6 ayda bir | ücretsiz | Konkan R ve ark. 2013 |
-| eq5d5l / eq5dy | EQ-5D-5L / EQ-5D-Y | ≥16 / 8–15 | her ikisi | başlangıç + 6 ayda bir | EuroQol (kayıt) | resmi Türkçe sürüm |
-| wpai_as | WPAI:AS | ≥18 | aero | başlangıç + 3 ayda bir | Reilly (ücretsiz, kayıt) | resmi Türkçe çeviri |
-| espia | ESPIA | ≥18 | her ikisi | 3. aydan itibaren 6 ayda bir | geliştirici izni | — |
-| tsqm9 | TSQM-9 | ≥18 | her ikisi | 3. aydan itibaren 6 ayda bir | IQVIA | — |
-| ait_global | Genel fayda + tedavi yükü (NRS) | ≥6 | her ikisi | 3. aydan itibaren 3 ayda bir | Tolera (yerleşik) | — |
+Hasta yükünü düşük tutmak için hastalık başına bir kontrol ve bir yaşam kalitesi ölçeği (yaşa
+uygun sürümüyle) ile AİT'ye özgü ölçekler seçilmiştir. EAACI'nin birincil sonlanımı CSMS ve VAS her
+gün günlükten hesaplanır.
+
+| Hastalık / alan | Kontrol | Yaşam kalitesi | Sıklık |
+|---|---|---|---|
+| Alerjik rinit / rinokonjonktivit (tüm aeroalerjen AİT) | CARAT (≥12), CARATKids (6–12) | Mini-RQLQ (≥18), AdolRQLQ (12–17), PRQLQ (6–12) | kontrol 3 ayda bir, YK 6 ayda bir (başlangıçta ikisi de) |
+| Astım (tanı ya da tedavide işaretli) | ACT (≥12), c-ACT (4–11); lisans gelene kadar GINA semptom kontrolü | Mini-AQLQ (≥17), PAQLQ (7–17) | kontrol 3 ayda bir, YK 6 ayda bir |
+| Venom | — | VQLQ + EoO (≥17) | başlangıç + yılda bir |
+| Venom güvenliği | Acil durum hazırlığı (otoenjektör, eylem planı; 5 soru) | — | başlangıç + 6 ayda bir |
+| Atopik dermatit (tanılıysa) | POEM | DLQI (≥17), CDLQI (4–16) | kontrol 3 ayda bir, YK 6 ayda bir |
+| AİT'ye özgü | SLIT haftalık uyum (1–2 soru) | ESPIA (memnuniyet, ≥18); genel fayda ve tedavi yükü (2 soru) | uyum haftalık; ESPIA 6. aydan itibaren yılda bir; genel fayda 3. aydan itibaren 6 ayda bir |
+
+Lisans/Türkçe form durumu: CARAT, CARATKids ve POEM ücretsizdir (geliştiriciye kayıt ve geçerli
+Türkçe form gerekir). RQLQ/AQLQ ailesi QOL Technologies, ACT/c-ACT QualityMetric/GSK, DLQI/CDLQI
+Cardiff Üniversitesi, VQLQ/EoO Oude Elberink, ESPIA geliştiricileri iznine tabidir. Metinler panelden
+yüklenir; yüklenmeyen ölçek uygulamada "bekleniyor" görünür ve takvime hatırlatma olarak girmez.
 
 **Takvim kuralı**: ilk uygulama ilgili tedavinin başlangıcından itibaren (yukarıdaki gecikmeyle),
 sonrakiler son doldurmadan itibaren aralık kadar sonra. Sırası geldikten sonra aralığın dörtte biri
@@ -63,8 +53,8 @@ sonrakiler son doldurmadan itibaren aralık kadar sonra. Sırası geldikten sonr
 işaretli hastalarda takvime girer.
 
 **Hatırlatmalar**: telefonda yerel bildirim (sırası gelmiş ölçekler için toplu, ileri tarihliler için
-o gün 10:00) + sunucudan push (Firebase anahtarı tanımlanınca; aynı dönem için en fazla 3 kez: sırası
-geldiğinde, 3 gün ve 7 gün sonra). Bildirim ayarlarından kapatılabilir.
+o gün 10:00). Sunucu push'u kodda hazır, Firebase tanımlanana kadar kapalı. Bildirim ayarlarından
+kapatılabilir.
 
 **Madde metinleri koda gömülmez.** Geçerli Türkçe form ve lisans/izin geldikten sonra yönetim
 panelinden yüklenir (`instrument_texts`); `license_confirmed` ve `is_enabled` işaretlenmeden
@@ -75,9 +65,9 @@ doi:10.1016/j.anai.2025.02.018 — yaş alt sınırı hekim kararıyla düşür�
 ## Tanıya göre izlem
 
 Hastanın tanıları (alerjik rinit, astım, alerjik konjonktivit, atopik dermatit) ve kilo/boy
-"Tanılar ve ölçüler" ekranından girilir. Tanılar ölçek takvimini belirler: astım → GINA kontrol,
-ACT/c-ACT, ACQ-5, AQLQ/PAQLQ ve günlükte kurtarıcı puf sayısı; atopik dermatit → POEM, PO-SCORAD,
-ADCT, DLQI/CDLQI/IDQOL ve günlükte kaşıntı ve uyku kaybı NRS (HOME çekirdek ölçekleri). Alerjik
+"Tanılar ve ölçüler" ekranından girilir. Tanılar ölçek takvimini belirler: astım → ACT/c-ACT (yedek: GINA
+kontrol), Mini-AQLQ/PAQLQ ve günlükte kurtarıcı puf sayısı; atopik dermatit → POEM, DLQI/CDLQI ve
+günlükte kaşıntı ve uyku kaybı NRS (HOME çekirdek ölçekleri). Alerjik
 konjonktivit için ayrı geçerlenmiş Türkçe hastalığa özgü ölçek bulunmadığından TOSS, göz VAS'ı ve
 RQLQ göz alanı izlenir. FEV1, FeNO, PEF, kan eozinofili ve total IgE hasta ya da hekim tarafından
 girilir.

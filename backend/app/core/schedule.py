@@ -91,6 +91,9 @@ def build(
             "frequency": inst.frequency,
             "recall": inst.recall,
         })
+    # Yedek ölçek: asıl ölçeklerden biri uygulanabilir ve kullanılabilirse takvimden çıkar
+    usable = {x["code"] for x in out if x["available"]}
+    out = [x for x in out if not (set(CATALOG[x["code"]].fallback_for) & usable)]
     order = {"overdue": 0, "due": 1, "upcoming": 2, "not_available": 3}
     out.sort(key=lambda x: (order[x["status"]], x["next_due"]))
     return out

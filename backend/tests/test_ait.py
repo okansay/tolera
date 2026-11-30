@@ -60,24 +60,9 @@ def test_new_instruments_scoring() -> None:
     act = ins.score("act", {f"q{i}": 4 for i in range(1, 6)})
     assert act["total"] == 20 and act["interpretation"] == "Kontrol altında"
     assert ins.score("act", {f"q{i}": 3 for i in range(1, 6)})["interpretation"] == "Çok kötü kontrollü"
-    assert ins.score("acq5", {f"q{i}": 2 for i in range(1, 6)})["interpretation"] == "Kontrolsüz"
-    # WPAI: çalışan — 4 saat kayıp, 36 saat çalışma, verim kaybı 5/10
-    w = ins.score("wpai_as", {"q1": 1, "q2": 4, "q3": 0, "q4": 36, "q5": 5, "q6": 3},
-                  [{"id": "q1", "options": [{"value": 0}, {"value": 1}]},
-                   {"id": "q2", "min": 0, "max": 168}, {"id": "q3", "min": 0, "max": 168},
-                   {"id": "q4", "min": 0, "max": 168}, {"id": "q5", "min": 0, "max": 10},
-                   {"id": "q6", "min": 0, "max": 10}])
-    assert w["absenteeism"] == 10.0 and w["work_impairment"] == 55.0 and w["activity_impairment"] == 30.0
-    assert ins.score("wpai_as", {"q1": 0, "q6": 2})["activity_impairment"] == 20.0
-    e = ins.score("eq5d5l", {"mo": 1, "sc": 1, "ua": 2, "pd": 3, "ad": 1, "vas": 80},
-                  [{"id": d, "min": 1, "max": 5} for d in ("mo", "sc", "ua", "pd", "ad")] + [{"id": "vas", "min": 0, "max": 100}])
-    assert e["profile"] == "11231" and e["vas"] == 80
-    t = ins.score("tsqm9", {**{f"q{i}": 7 for i in range(1, 7)}, "q7": 5, "q8": 5, "q9": 7},
-                  [{"id": f"q{i}", "min": 1, "max": 7} for i in (1, 2, 3, 4, 5, 6, 9)] + [{"id": "q7", "min": 1, "max": 5}, {"id": "q8", "min": 1, "max": 5}])
-    assert t["effectiveness"] == 100.0 and t["global_satisfaction"] == 100.0
-    h_items = [{"id": f"a{i}", "domain": "A"} for i in range(7)] + [{"id": f"d{i}", "domain": "D"} for i in range(7)]
-    h = ins.score("hads", {**{f"a{i}": 2 for i in range(7)}, **{f"d{i}": 0 for i in range(7)}}, h_items)
-    assert h["anxiety"] == 14 and h["depression"] == 0 and "anksiyete risk" in h["interpretation"]
+    p = ins.score("poem", {f"q{i}": 2 for i in range(1, 8)})
+    assert p["total"] == 14 and p["interpretation"] == "Orta"
+    assert ins.score("dlqi", {f"q{i}": 1 for i in range(1, 11)})["interpretation"] == "Orta etki"
     assert ins.score("aai_readiness", {"carry": 1, "two": 1, "expiry": 1, "practice": 0, "plan": 1})["total"] == 4
 
 
@@ -92,18 +77,20 @@ def test_schedule_rules() -> None:
     assert "act" not in sch and "vqlq" not in sch and sch["carat"]["status"] == "due"
     sch = {x["code"]: x for x in build([CourseInfo("aero", start, has_asthma=True)], 30,
                                         {"carat": today - timedelta(days=10)}, avail, today)}
-    assert "act" in sch and "gina_control" in sch
-    assert sch["carat"]["status"] == "upcoming" and sch["carat"]["next_due"] == today + timedelta(days=18)
+    # ACT kullanılabiliyorsa GINA (yedek) takvimde yer almaz
+    assert "act" in sch and "gina_control" not in sch
+    sch2 = {x["code"] for x in build([CourseInfo("aero", start, has_asthma=True)], 30, {}, avail - {"act"}, today)}
+    assert "gina_control" in sch2
+    assert sch["carat"]["status"] == "upcoming" and sch["carat"]["next_due"] == today + timedelta(days=80)
     sch = {x["code"]: x for x in build([CourseInfo("aero", start)], 30,
-                                        {"carat": today - timedelta(days=60)}, avail, today)}
+                                        {"carat": today - timedelta(days=150)}, avail, today)}
     assert sch["carat"]["status"] == "overdue"
     venom = [CourseInfo("venom", today - timedelta(days=10))]
     sch = {x["code"]: x for x in build(venom, 40, {}, avail - {"vqlq"}, today)}
     assert sch["vqlq"]["status"] == "not_available" and sch["aai_readiness"]["status"] == "due"
     assert sch["espia"]["status"] == "upcoming"  # 90. günde başlar
-    assert "chvaqols" not in sch  # yetişkin
     kid = {x["code"] for x in build(venom, 10, {}, avail, today)}
-    assert "chvaqols" in kid and "vqlq" not in kid
+    assert "vqlq" not in kid and "aai_readiness" in kid
 
 
 @pytest.mark.asyncio
@@ -170,17 +157,17 @@ async def test_questionnaire_gating_and_builtin(authed_client: AsyncClient) -> N
                                            "route": "slit_tablet", "start_date": str(date.today())})
     cat = (await c.get("/api/v1/questionnaires/catalog")).json()
     codes = {i["code"]: i for i in cat}
-    assert "rqlq_s" in codes and not codes["rqlq_s"]["available"]
+    assert "mini_rqlq" in codes and not codes["mini_rqlq"]["available"]
     assert "vqlq" not in codes  # venom tedavisi yok
     assert codes["ait_global"]["available"]
-    r = await c.post("/api/v1/questionnaires/responses", json={"instrument": "rqlq_s", "answers": {"q1": 1}})
+    r = await c.post("/api/v1/questionnaires/responses", json={"instrument": "mini_rqlq", "answers": {"q1": 1}})
     assert r.status_code == 409
     r = await c.post("/api/v1/questionnaires/responses",
                      json={"instrument": "ait_global", "answers": {"benefit": 7, "burden": 3}})
     assert r.status_code == 201 and r.json()["scores"]["total"] == 7.0
     sch = {x["code"]: x for x in (await c.get("/api/v1/questionnaires/schedule")).json()}
     assert sch["ait_global"]["status"] == "upcoming"      # az önce dolduruldu
-    assert sch["rqlq_s"]["status"] == "not_available"
+    assert sch["mini_rqlq"]["status"] == "not_available"
     assert "act" not in sch
     r = await c.post("/api/v1/questionnaires/responses",
                      json={"instrument": "gina_control", "answers": {"day": 0, "night": 0, "reliever": 0, "activity": 0}})
@@ -290,7 +277,7 @@ async def test_slit_adherence_ad_instruments_photos_measurements(authed_client: 
     assert "slit_adherence" in cat and "poem" not in cat
     await c.put("/api/v1/clinical/", json={"diagnoses": ["atopic_dermatitis"]})
     cat = {i["code"] for i in (await c.get("/api/v1/questionnaires/catalog")).json()}
-    assert {"poem", "adct", "dlqi"} <= cat and "cdlqi" not in cat
+    assert {"poem", "dlqi"} <= cat and "cdlqi" not in cat
     det = (await c.get("/api/v1/questionnaires/catalog/slit_adherence")).json()
     assert det["items"][1]["options"][0]["value"] == "forgot"
     r = await c.post("/api/v1/questionnaires/responses", json={

@@ -33,6 +33,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
   DateTime? _plannedEnd;
   DateTime? _aiExpiry;
   bool? _hasAi;
+  bool? _hasAsthma;
   int? _indexGrade;
   final _product = TextEditingController();
   final _manufacturer = TextEditingController();
@@ -60,6 +61,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       _plannedEnd = c.plannedEndDate;
       _aiExpiry = c.autoinjectorExpiry;
       _hasAi = c.hasAutoinjector;
+      _hasAsthma = c.j['has_asthma'] as bool?;
       _indexGrade = c.indexReactionGrade;
       _product.text = c.productName ?? '';
       _manufacturer.text = c.j['manufacturer'] as String? ?? '';
@@ -107,6 +109,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       'prescriber_name': t(_prescriber),
       'clinic': t(_clinic),
       'notes': t(_notes),
+      if (!_isVenom) 'has_asthma': _hasAsthma,
       if (_isVenom) ...{
         'baseline_tryptase': double.tryParse(_tryptase.text.replaceAll(',', '.')),
         'has_autoinjector': _hasAi,
@@ -191,6 +194,15 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
           AppTextField(label: 'İdame dozu', controller: _maintDose, hint: _isVenom ? 'ör. 100 µg' : 'ör. 0,5 mL'),
         ] else
           AppTextField(label: 'Günlük doz saati', controller: _dailyTime, hint: 'ör. 08:00', helperText: 'Bu saatte hatırlatma gönderilir'),
+        if (!_isVenom) ...[
+          const SizedBox(height: 14),
+          Text('Hekimin sende astım da olduğunu söyledi mi?', style: AppTextStyles.bodyBold),
+          const SizedBox(height: 6),
+          ChoiceRow<bool>(options: const {true: 'Evet', false: 'Hayır'}, value: _hasAsthma,
+              onChanged: (v) => setState(() => _hasAsthma = v)),
+          const SizedBox(height: 4),
+          Text('Evet ise astım kontrol ölçekleri de takvime eklenir.', style: AppTextStyles.caption),
+        ],
         if (_isVenom) ...[
           const SectionLabel('Venoma özgü bilgiler'),
           AppTextField(label: 'Bazal triptaz (µg/L)', controller: _tryptase, keyboardType: const TextInputType.numberWithOptions(decimal: true)),

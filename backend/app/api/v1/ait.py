@@ -361,6 +361,11 @@ async def diary_summary(
         mean_vas_global=avg([r.vas_global for r in rows]),
         symptom_free_days=sum(1 for r in rows if r.dss == 0),
         rescue_free_days=sum(1 for r in rows if (r.dms or 0) == 0),
+        mean_tnss=avg([sc.tnss(r) for r in rows]),
+        mean_toss=avg([sc.toss(r) for r in rows]),
+        well_days=sum(1 for r in rows if sc.is_well_day(r)),
+        vas_uncontrolled_days=sum(1 for r in rows if (r.vas_global or 0) >= sc.VAS_UNCONTROLLED),
+        vas_days=sum(1 for r in rows if r.vas_global is not None),
     )
 
 

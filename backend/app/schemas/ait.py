@@ -41,6 +41,7 @@ class CourseBase(BaseModel):
     clinic: str | None = Field(default=None, max_length=200)
     baseline_tryptase: float | None = Field(default=None, ge=0, le=500)
     has_autoinjector: bool | None = None
+    has_asthma: bool | None = None
     autoinjector_expiry: date | None = None
     index_reaction_grade: int | None = Field(default=None, ge=1, le=5)
     notes: str | None = Field(default=None, max_length=2000)
@@ -74,6 +75,7 @@ class CourseUpdate(BaseModel):
     clinic: str | None = Field(default=None, max_length=200)
     baseline_tryptase: float | None = Field(default=None, ge=0, le=500)
     has_autoinjector: bool | None = None
+    has_asthma: bool | None = None
     autoinjector_expiry: date | None = None
     index_reaction_grade: int | None = Field(default=None, ge=1, le=5)
     notes: str | None = Field(default=None, max_length=2000)
@@ -214,6 +216,11 @@ class DiarySummary(BaseModel):
     mean_vas_global: float | None
     symptom_free_days: int
     rescue_free_days: int
+    mean_tnss: float | None = None
+    mean_toss: float | None = None
+    well_days: int = 0
+    vas_uncontrolled_days: int = 0
+    vas_days: int = 0
 
 
 # ─── Anket ────────────────────────────────────────────────────────────
@@ -233,6 +240,10 @@ class InstrumentOut(BaseModel):
     recall: str
     higher_is_better: bool
     frequency: str
+    interval_days: int = 90
+    domain: str = "qol"
+    condition: str | None = None
+    eaaci_source: str = ""
     license: str
     license_holder: str
     reference: str
@@ -297,3 +308,17 @@ class StingOut(StingCreate):
     id: uuid.UUID
     wao_systemic_grade: int | None
     created_at: datetime
+
+
+class ScheduleItemOut(BaseModel):
+    code: str
+    name: str
+    short_name: str
+    domain: str
+    available: bool
+    status: str                     # overdue | due | upcoming | not_available
+    next_due: date
+    last_completed: date | None
+    interval_days: int
+    frequency: str
+    recall: str

@@ -12,7 +12,8 @@ from app.db.models.ait import AitCourse, InstrumentText, QuestionnaireResponse
 from app.db.models.profile import Profile
 from app.db.models.user import User
 from app.deps import get_subject
-from app.schemas.ait import InstrumentOut, ResponseCreate, ResponseOut
+from app.schemas.ait import InstrumentOut, ResponseCreate, ResponseOut, ScheduleItemOut
+from app.services.questionnaire_schedule import schedule_for
 
 router = APIRouter()
 
@@ -50,7 +51,9 @@ def _view(inst: ins.Instrument, txt: InstrumentText | None, with_items: bool) ->
         allergen_groups=list(inst.allergen_groups), age_min=inst.age_min, age_max=inst.age_max,
         respondent=inst.respondent, n_items=inst.n_items, scale_min=inst.scale_min,
         scale_max=inst.scale_max, recall=inst.recall, higher_is_better=inst.higher_is_better,
-        frequency=inst.frequency, license=inst.license, license_holder=inst.license_holder,
+        frequency=inst.frequency, interval_days=inst.interval_days, domain=inst.domain,
+        condition=inst.condition, eaaci_source=inst.eaaci_source,
+        license=inst.license, license_holder=inst.license_holder,
         reference=inst.reference, turkish_validation=inst.turkish_validation,
         available=available, unavailable_reason=reason, title=title,
         instructions=instructions if with_items else None,
@@ -67,12 +70,11 @@ async def catalog(
 ) -> list[InstrumentOut]:
     """Kişinin yaşına ve aktif tedavilerine uygun ölçekler."""
     prof = await db.scalar(select(Profile).where(Profile.user_id == subject.id))
-    groups = set(
-        (await db.execute(
-            select(AitCourse.allergen_group).where(
-                AitCourse.user_id == subject.id, AitCourse.is_active.is_(True))
-        )).scalars().all()
-    )
+    active = (await db.execute(
+        select(AitCourse).where(AitCourse.user_id == subject.id, AitCourse.is_active.is_(True))
+    )).scalars().all()
+    groups = {c.allergen_group for c in active}
+    asthma = any(c.has_asthma for c in active)
     age = None if all_ages else _age(prof.birth_date if prof else None)
     texts = await _texts(db)
     last = dict(
@@ -84,10 +86,20 @@ async def catalog(
     )
     out = []
     for inst in ins.catalog_for(age, groups):
+        if inst.condition == "asthma" and not asthma:
+            continue
         v = _view(inst, texts.get(inst.code), with_items=False)
         v.last_completed_at = last.get(inst.code)
         out.append(v)
     return out
+
+
+@router.get("/schedule", response_model=list[ScheduleItemOut])
+async def schedule(
+    subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    """Aktif tedavilere, yaşa ve astım durumuna göre ölçek takvimi."""
+    return await schedule_for(db, subject.id)
 
 
 @router.get("/catalog/{code}", response_model=InstrumentOut)
@@ -108,8 +120,6 @@ async def submit(
     inst = ins.CATALOG.get(payload.instrument)
     if not inst:
         raise HTTPException(404, "Ölçek bulunamadı")
-    domains: dict[str, str] = {}
-    reverse: set[str] = set()
     if inst.builtin_text:
         items = ins.BUILTIN_ITEMS.get(inst.code, [])
     else:
@@ -120,13 +130,8 @@ async def submit(
     ids = {it["id"] for it in items}
     if set(payload.answers) - ids:
         raise HTTPException(422, "Ölçekte olmayan madde yanıtı gönderildi")
-    for it in items:
-        if it.get("domain"):
-            domains[it["id"]] = it["domain"]
-        if it.get("reverse"):
-            reverse.add(it["id"])
     try:
-        scores = ins.score(inst.code, payload.answers, domains, reverse)
+        scores = ins.score(inst.code, payload.answers, items)
     except ins.ScoringError as e:
         raise HTTPException(422, str(e)) from e
     if payload.course_id:

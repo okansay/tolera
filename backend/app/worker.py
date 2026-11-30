@@ -33,6 +33,10 @@ celery_app.conf.beat_schedule = {
         "task": "app.tasks.environment.prefetch_environment",
         "schedule": crontab(minute=7, hour="*/3"),  # 3 saatte bir, il merkezleri
     },
+    "questionnaire-reminders": {
+        "task": "app.tasks.reminders.send_questionnaire_reminders",
+        "schedule": crontab(hour=7, minute=13),  # ~10:13 IST
+    },
     "weekly-summary": {
         "task": "app.tasks.reminders.send_weekly_summary_notification",
         "schedule": crontab(hour=6, minute=0, day_of_week="monday"),  # ~09 IST

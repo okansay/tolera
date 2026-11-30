@@ -49,8 +49,61 @@ def test_instrument_scoring() -> None:
         ins.score("vqlq", {"q1": 8, **{f"q{i}": 4 for i in range(2, 15)}})
     with pytest.raises(ins.ScoringError):
         ins.score("vqlq", {"q1": 4})
-    s = ins.score("ait_global", {"benefit": 8, "burden": 2}, reverse_items={"burden"})
-    assert s["total"] == 8.0
+    s = ins.score("ait_global", {"benefit": 8, "burden": 2})
+    assert s["total"] == 8.0 and s["burden"] == 2
+
+
+def test_new_instruments_scoring() -> None:
+    g = ins.score("gina_control", {"day": 1, "night": 0, "reliever": 1, "activity": 0})
+    assert g["level"] == "partly" and g["interpretation"] == "Kısmen kontrollü"
+    assert ins.score("gina_control", {"day": 1, "night": 1, "reliever": 1, "activity": 0})["level"] == "uncontrolled"
+    act = ins.score("act", {f"q{i}": 4 for i in range(1, 6)})
+    assert act["total"] == 20 and act["interpretation"] == "Kontrol altında"
+    assert ins.score("act", {f"q{i}": 3 for i in range(1, 6)})["interpretation"] == "Çok kötü kontrollü"
+    assert ins.score("acq5", {f"q{i}": 2 for i in range(1, 6)})["interpretation"] == "Kontrolsüz"
+    # WPAI: çalışan — 4 saat kayıp, 36 saat çalışma, verim kaybı 5/10
+    w = ins.score("wpai_as", {"q1": 1, "q2": 4, "q3": 0, "q4": 36, "q5": 5, "q6": 3},
+                  [{"id": "q1", "options": [{"value": 0}, {"value": 1}]},
+                   {"id": "q2", "min": 0, "max": 168}, {"id": "q3", "min": 0, "max": 168},
+                   {"id": "q4", "min": 0, "max": 168}, {"id": "q5", "min": 0, "max": 10},
+                   {"id": "q6", "min": 0, "max": 10}])
+    assert w["absenteeism"] == 10.0 and w["work_impairment"] == 55.0 and w["activity_impairment"] == 30.0
+    assert ins.score("wpai_as", {"q1": 0, "q6": 2})["activity_impairment"] == 20.0
+    e = ins.score("eq5d5l", {"mo": 1, "sc": 1, "ua": 2, "pd": 3, "ad": 1, "vas": 80},
+                  [{"id": d, "min": 1, "max": 5} for d in ("mo", "sc", "ua", "pd", "ad")] + [{"id": "vas", "min": 0, "max": 100}])
+    assert e["profile"] == "11231" and e["vas"] == 80
+    t = ins.score("tsqm9", {**{f"q{i}": 7 for i in range(1, 7)}, "q7": 5, "q8": 5, "q9": 7},
+                  [{"id": f"q{i}", "min": 1, "max": 7} for i in (1, 2, 3, 4, 5, 6, 9)] + [{"id": "q7", "min": 1, "max": 5}, {"id": "q8", "min": 1, "max": 5}])
+    assert t["effectiveness"] == 100.0 and t["global_satisfaction"] == 100.0
+    h_items = [{"id": f"a{i}", "domain": "A"} for i in range(7)] + [{"id": f"d{i}", "domain": "D"} for i in range(7)]
+    h = ins.score("hads", {**{f"a{i}": 2 for i in range(7)}, **{f"d{i}": 0 for i in range(7)}}, h_items)
+    assert h["anxiety"] == 14 and h["depression"] == 0 and "anksiyete risk" in h["interpretation"]
+    assert ins.score("aai_readiness", {"carry": 1, "two": 1, "expiry": 1, "practice": 0, "plan": 1})["total"] == 4
+
+
+def test_schedule_rules() -> None:
+    from datetime import timedelta
+    from app.core.schedule import CourseInfo, build
+    today = date(2026, 6, 1)
+    start = today - timedelta(days=200)
+    avail = set(ins.CATALOG)
+    aero = [CourseInfo("aero", start, has_asthma=False)]
+    sch = {x["code"]: x for x in build(aero, 30, {}, avail, today)}
+    assert "act" not in sch and "vqlq" not in sch and sch["carat"]["status"] == "due"
+    sch = {x["code"]: x for x in build([CourseInfo("aero", start, has_asthma=True)], 30,
+                                        {"carat": today - timedelta(days=10)}, avail, today)}
+    assert "act" in sch and "gina_control" in sch
+    assert sch["carat"]["status"] == "upcoming" and sch["carat"]["next_due"] == today + timedelta(days=18)
+    sch = {x["code"]: x for x in build([CourseInfo("aero", start)], 30,
+                                        {"carat": today - timedelta(days=60)}, avail, today)}
+    assert sch["carat"]["status"] == "overdue"
+    venom = [CourseInfo("venom", today - timedelta(days=10))]
+    sch = {x["code"]: x for x in build(venom, 40, {}, avail - {"vqlq"}, today)}
+    assert sch["vqlq"]["status"] == "not_available" and sch["aai_readiness"]["status"] == "due"
+    assert sch["espia"]["status"] == "upcoming"  # 90. günde başlar
+    assert "chvaqols" not in sch  # yetişkin
+    kid = {x["code"] for x in build(venom, 10, {}, avail, today)}
+    assert "chvaqols" in kid and "vqlq" not in kid
 
 
 @pytest.mark.asyncio
@@ -125,6 +178,15 @@ async def test_questionnaire_gating_and_builtin(authed_client: AsyncClient) -> N
     r = await c.post("/api/v1/questionnaires/responses",
                      json={"instrument": "ait_global", "answers": {"benefit": 7, "burden": 3}})
     assert r.status_code == 201 and r.json()["scores"]["total"] == 7.0
+    sch = {x["code"]: x for x in (await c.get("/api/v1/questionnaires/schedule")).json()}
+    assert sch["ait_global"]["status"] == "upcoming"      # az önce dolduruldu
+    assert sch["rqlq_s"]["status"] == "not_available"
+    assert "act" not in sch
+    r = await c.post("/api/v1/questionnaires/responses",
+                     json={"instrument": "gina_control", "answers": {"day": 0, "night": 0, "reliever": 0, "activity": 0}})
+    assert r.status_code == 201 and r.json()["scores"]["interpretation"] == "İyi kontrollü"
+    s = (await c.get("/api/v1/diary/summary?days=7")).json()
+    assert "well_days" in s and "mean_tnss" in s
 
 
 @pytest.mark.asyncio
@@ -146,3 +208,27 @@ async def test_parent_acts_for_child(client: AsyncClient) -> None:
     assert {"caratkids", "prqlq"} <= {i["code"] for i in cat}
     other = {**h, "X-Subject-Id": "00000000-0000-0000-0000-000000000000"}
     assert (await client.get("/api/v1/courses/", headers=other)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_questionnaire_push_reminders(authed_client: AsyncClient, monkeypatch) -> None:
+    from datetime import timedelta
+    from app.tasks import reminders as rem
+    c = authed_client
+    start = date.today() - timedelta(days=30)
+    await c.post("/api/v1/courses/", json={"allergen_group": "venom", "allergens": ["apis_mellifera"],
+                                           "route": "scit", "start_date": str(start)})
+    r = await c.post("/api/v1/notifications/token", json={"token": "token-abcdef-123", "platform": "android"})
+    assert r.status_code == 204, r.text
+    sent: list = []
+    monkeypatch.setattr(rem, "send_to_user_tokens", lambda t, title, body, data=None: sent.append(body) or len(t))
+    today = date.today()
+    assert (await rem._questionnaire_reminders(today))["notified"] == 1
+    assert "Acil hazırlık" in sent[0]
+    assert (await rem._questionnaire_reminders(today))["notified"] == 0           # aynı gün tekrar yok
+    assert (await rem._questionnaire_reminders(today + timedelta(days=2)))["notified"] == 0
+    assert (await rem._questionnaire_reminders(today + timedelta(days=3)))["notified"] == 1
+    r = await c.post("/api/v1/questionnaires/responses", json={
+        "instrument": "aai_readiness", "answers": {"carry": 1, "two": 1, "expiry": 1, "practice": 1, "plan": 1}})
+    assert r.status_code == 201
+    assert (await rem._questionnaire_reminders(today + timedelta(days=10)))["notified"] == 0

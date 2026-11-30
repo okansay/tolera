@@ -110,8 +110,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     _set(NotifPrefKey.exercise, v),
                               ),
                               _Row(
-                                label: 'Haftalık değerlendirme',
-                                sub: 'Pazar 10:00 — ölçekler',
+                                label: 'Ölçek hatırlatmaları',
+                                sub: 'Her ölçeğin kendi sıklığına göre, sırası geldiğinde 10:00',
                                 value: p.weeklyAqlq,
                                 onChanged: (v) =>
                                     _set(NotifPrefKey.weeklyAqlq, v),

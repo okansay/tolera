@@ -16,6 +16,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import ait_scoring as scr
 from app.core import instruments as ins
 from app.core.ait_scoring import LOCAL_CODES, SYMPTOM_CODES
 from app.core.labels import ALLERGEN_LABELS
@@ -185,7 +186,11 @@ async def build_pdf_for_user(
                 f"<b>ort. CSMS {_fmt(_avg([e.csms for e in entries]))}</b> (0–6) · "
                 f"ort. VAS genel {_fmt(_avg([e.vas_global for e in entries]), 0)}/100 · "
                 f"belirtisiz gün {sum(1 for e in entries if e.dss == 0)} · "
-                f"ilaçsız gün {sum(1 for e in entries if (e.dms or 0) == 0)}", body))
+                f"ilaçsız gün {sum(1 for e in entries if (e.dms or 0) == 0)} · "
+                f"ort. TNSS {_fmt(_avg([scr.tnss(e) for e in entries]))} (0–12) · "
+                f"ort. TOSS {_fmt(_avg([scr.toss(e) for e in entries]))} (0–6) · "
+                f"iyi gün (ilaçsız ve semptom ≤2) {sum(1 for e in entries if scr.is_well_day(e))} · "
+                f"VAS ≥50 (kontrolsüz) gün {sum(1 for e in entries if (e.vas_global or 0) >= scr.VAS_UNCONTROLLED)}", body))
             # Haftalık özet
             weeks: dict[date, list[DiaryEntry]] = {}
             for e in entries:
@@ -237,14 +242,24 @@ async def build_pdf_for_user(
             rows = [["Ölçek", "Tarih", "Toplam", "Alt skorlar", "Yorum yönü"]]
             for q in qs:
                 inst = ins.CATALOG.get(q.instrument)
-                sub = {k: v for k, v in q.scores.items() if k not in ("total",)}
+                sub = {k: v for k, v in q.scores.items() if k not in ("total", "interpretation")}
+                txt = ", ".join(f"{k}: {v}" for k, v in sub.items())
+                if q.scores.get("interpretation"):
+                    txt = f"{q.scores['interpretation']}" + (f" ({txt})" if txt else "")
                 rows.append([inst.short_name if inst else q.instrument,
                              f"{q.administered_at:%d.%m.%Y}", _fmt(q.scores.get("total")),
-                             Paragraph(_esc(", ".join(f"{k}: {v}" for k, v in sub.items())), small),
+                             Paragraph(_esc(txt), small),
                              "yüksek = iyi" if inst and inst.higher_is_better else "düşük = iyi"])
             s.append(_table(rows, font, [2.6 * cm, 2.2 * cm, 1.8 * cm, 7.4 * cm, 2.6 * cm]))
         else:
             s.append(Paragraph("Ölçek yanıtı yok.", body))
+        from app.services.questionnaire_schedule import schedule_for
+        pend = [x for x in await schedule_for(db, user_id) if x["status"] in ("due", "overdue")]
+        if pend:
+            s.append(Paragraph(
+                "Takvime göre bekleyen ölçekler: " + ", ".join(
+                    f"{x['short_name']} ({'gecikmiş' if x['status'] == 'overdue' else 'sırası geldi'})" for x in pend),
+                small))
 
     if "stings" in include and any(c.allergen_group == "venom" for c in courses):
         s.append(Paragraph("Arazi sokmaları", h2))

@@ -838,7 +838,8 @@ class NotificationService {
         break;
       case NotifPrefKey.weeklyAqlq:
         await p.setBool(_prefWeeklyAqlq, value);
-        value ? await scheduleWeeklyAqlq() : await cancelWeeklyAqlq();
+        await cancelWeeklyAqlq();
+        if (!value) await cancelQuestionnaireReminders();
         break;
       case NotifPrefKey.exercise:
         await p.setBool(_prefExercise, value);
@@ -874,12 +875,81 @@ class NotificationService {
     } else {
       await cancelDailyAct();
     }
-    if (prefs.weeklyAqlq) {
-      await scheduleWeeklyAqlq();
-    } else {
-      await cancelWeeklyAqlq();
-    }
+    // Eski sabit haftalık hatırlatma kaldırıldı; ölçek hatırlatmaları sunucudaki
+    // takvime göre syncQuestionnaireReminders() ile kurulur.
+    await cancelWeeklyAqlq();
+    if (!prefs.weeklyAqlq) await cancelQuestionnaireReminders();
     await rescheduleExerciseReminders();
+  }
+
+  // ── Ölçek takvimi hatırlatmaları ─────────────────────────────────────
+  // Kimlik aralığı [90200, 90230): 90200 = sırası gelmiş ölçekler için toplu
+  // hatırlatma, 90201+ = ileri tarihli her ölçek için tek seferlik bildirim.
+  static const int _idQBase = 90200;
+  static const int _qMax = 25;
+  static const int questionnaireHour = 10;
+
+  static Future<void> cancelQuestionnaireReminders() async {
+    for (var i = 0; i <= _qMax; i++) {
+      try {
+        await _local.cancel(_idQBase + i);
+      } catch (_) {}
+    }
+  }
+
+  /// [due]: sırası gelmiş/gecikmiş ölçek kısa adları; [upcoming]: (kısa ad, tarih).
+  static Future<void> syncQuestionnaireReminders({
+    required List<String> due,
+    required List<(String, DateTime)> upcoming,
+  }) async {
+    if (!ready || kIsWeb) return;
+    final prefs = await readPrefs();
+    await cancelQuestionnaireReminders();
+    if (!prefs.weeklyAqlq) return;
+    final now = tz.TZDateTime.now(tz.local);
+    if (due.isNotEmpty) {
+      // Bugün 10:00 ya da 19:00 geçmediyse o saat, aksi halde yarın 10:00
+      var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, questionnaireHour);
+      if (!at.isAfter(now)) at = tz.TZDateTime(tz.local, now.year, now.month, now.day, 19);
+      if (!at.isAfter(now)) at = at.add(const Duration(days: 1)).subtract(const Duration(hours: 9));
+      await _scheduleOnce(
+        _idQBase, at, 'Ölçek zamanı 📝',
+        due.length == 1
+            ? '${due.first} ölçeğini doldurma zamanı geldi.'
+            : '${due.take(3).join(', ')}${due.length > 3 ? ' ve diğerleri' : ''} doldurma zamanı geldi.',
+      );
+    }
+    var i = 1;
+    final sorted = [...upcoming]..sort((a, b) => a.$2.compareTo(b.$2));
+    for (final (name, d) in sorted) {
+      if (i > _qMax) break;
+      final at = tz.TZDateTime(tz.local, d.year, d.month, d.day, questionnaireHour);
+      if (!at.isAfter(now)) continue;
+      await _scheduleOnce(_idQBase + i, at, 'Ölçek zamanı 📝', '$name ölçeğini doldurma zamanı geldi.');
+      i++;
+    }
+  }
+
+  static Future<void> _scheduleOnce(int id, tz.TZDateTime at, String title, String body) async {
+    try {
+      await _local.zonedSchedule(
+        id, title, body, at,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'tolera_default', 'Tolera bildirimleri',
+            channelDescription: 'Doz, günlük kayıt ve ilaç hatırlatmaları.',
+            importance: Importance.high, priority: Priority.high,
+            icon: '@mipmap/ic_launcher', category: AndroidNotificationCategory.reminder,
+          ),
+          iOS: DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+        ),
+        androidScheduleMode: await _scheduleMode(),
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'route:/questionnaires',
+      );
+    } catch (e) {
+      lastError = 'schedule-q-$id: $e';
+    }
   }
 
   // ── Günlük egzersiz programı hatırlatması ────────────────────────────

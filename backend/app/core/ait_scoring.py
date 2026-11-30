@@ -173,3 +173,33 @@ def urgency(grade: int | None) -> str:
     if grade is None:
         return "report"
     return "emergency" if grade >= 3 else "action_plan"
+
+
+# ── Günlükten türetilen ek EAACI sonlanımları ─────────────────────────
+NASAL_FIELDS = ("nasal_obstruction", "rhinorrhea", "sneezing", "nasal_itching")
+OCULAR_FIELDS = ("ocular_itching", "ocular_watering")
+WELL_DAY_MAX_TSS = 2          # Durham SR ve ark. JACI 2006;117:802-9 (EMA "iyi gün")
+VAS_UNCONTROLLED = 50         # MASK-air: VAS ≥50 kontrolsüz (Bousquet J ve ark.)
+
+
+def _sum(entry, fields) -> int | None:
+    vals = [getattr(entry, f, None) for f in fields]
+    if any(v is None for v in vals):
+        return None
+    return int(sum(vals))
+
+
+def tnss(entry) -> int | None:
+    """Toplam burun semptom skoru (0–12)."""
+    return _sum(entry, NASAL_FIELDS)
+
+
+def toss(entry) -> int | None:
+    """Toplam göz semptom skoru (bu günlükte 2 madde, 0–6)."""
+    return _sum(entry, OCULAR_FIELDS)
+
+
+def is_well_day(entry) -> bool:
+    """Kurtarıcı/semptomatik ilaç yok ve toplam rinokonjonktivit semptom skoru ≤2."""
+    total = _sum(entry, NASAL_FIELDS + OCULAR_FIELDS)
+    return total is not None and total <= WELL_DAY_MAX_TSS and (entry.dms or 0) == 0

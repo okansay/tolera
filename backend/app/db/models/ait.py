@@ -78,6 +78,8 @@ class AitCourse(Base, TimestampMixin):
     # Venom: bazal triptaz (µg/L), adrenalin otoenjektörü
     baseline_tryptase: Mapped[float | None] = mapped_column(Float, nullable=True)
     has_autoinjector: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Eşlik eden astım → astım ölçekleri (ACT/ACQ/AQLQ/GINA) takvime girer
+    has_asthma: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     autoinjector_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
     # Tedavi öncesi en ağır sistemik reaksiyon (WAO 2024 derecesi 1–5)
     index_reaction_grade: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
@@ -275,3 +277,18 @@ class InstrumentText(Base, TimestampMixin):
     source_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
     license_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class ReminderLog(Base):
+    """Sunucudan gönderilen hatırlatmaların kaydı (aynı hatırlatmayı tekrar göndermemek için)."""
+
+    __tablename__ = "reminder_log"
+    __table_args__ = (UniqueConstraint("user_id", "kind", "ref", "due_on", "attempt", name="uq_reminder_log"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = _user_fk()
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)       # questionnaire
+    ref: Mapped[str] = mapped_column(String(40), nullable=False)        # ölçek kodu
+    due_on: Mapped[date] = mapped_column(Date, nullable=False)
+    attempt: Mapped[int] = mapped_column(SmallInteger, default=1, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

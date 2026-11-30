@@ -8,6 +8,7 @@ from app.db.models.ait import (
     DiaryEntry,
     InstrumentText,
     QuestionnaireResponse,
+    ReminderLog,
     StingEvent,
 )
 from app.db.models.password_reset_token import PasswordResetToken
@@ -17,6 +18,7 @@ from app.db.models.admin import AdminAudit, AdminUser
 from app.db.models.research import Study, StudyCode
 
 __all__ = [
+    "ReminderLog",
     "User",
     "Profile",
     "Medication",

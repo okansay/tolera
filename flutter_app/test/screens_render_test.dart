@@ -107,14 +107,30 @@ List<Override> _overrides() => [
       diarySummaryProvider.overrideWith((ref, days) async => DiarySummary({
             'days': days, 'entries': 19, 'mean_csms': 1.62, 'mean_dss': 0.7, 'mean_dms': 1.1,
             'mean_vas_global': 35.0, 'symptom_free_days': 2, 'rescue_free_days': 0,
+            'mean_tnss': 3.4, 'mean_toss': 1.2, 'well_days': 3, 'vas_uncontrolled_days': 4, 'vas_days': 19,
           })),
+      questionnaireScheduleProvider.overrideWith((ref) async => [
+            ScheduleItem({'code': 'aai_readiness', 'name': 'Acil durum hazırlığı', 'short_name': 'Acil hazırlık',
+              'domain': 'venom', 'available': true, 'status': 'due', 'next_due': _d(20), 'last_completed': null,
+              'interval_days': 90, 'frequency': 'başlangıçta, sonra 3 ayda bir', 'recall': 'son 1 ay'}),
+            ScheduleItem({'code': 'ait_global', 'name': 'Genel fayda', 'short_name': 'Genel fayda',
+              'domain': 'satisfaction', 'available': true, 'status': 'upcoming', 'next_due': isoDate(_now.add(const Duration(days: 70))),
+              'last_completed': null, 'interval_days': 90, 'frequency': '3. aydan itibaren 3 ayda bir', 'recall': '—'}),
+            ScheduleItem({'code': 'vqlq', 'name': 'VQLQ', 'short_name': 'VQLQ', 'domain': 'venom', 'available': false,
+              'status': 'not_available', 'next_due': _d(20), 'last_completed': null, 'interval_days': 365,
+              'frequency': 'başlangıçta, sonra yılda bir', 'recall': 'genel'}),
+          ]),
       todayDiaryProvider.overrideWith((ref) async => null),
       reactionsProvider.overrideWith((ref) async => [
             AitReaction({'id': 'r1', 'occurred_at': _now.toIso8601String(), 'category': 'systemic',
               'symptoms': ['urticaria_widespread'], 'wao_systemic_grade': 2, 'urgency': 'action_plan'}),
           ]),
       catalogProvider.overrideWith((ref) async => [
-            Instrument({'code': 'ait_global', 'name': 'Tedaviden genel fayda algısı', 'short_name': 'Genel fayda',
+            Instrument({'code': 'aai_readiness', 'name': 'Acil durum hazırlığı (otoenjektör ve eylem planı)', 'short_name': 'Acil hazırlık',
+              'n_items': 5, 'scale_min': 0, 'scale_max': 1, 'recall': 'son 1 ay', 'higher_is_better': true, 'domain': 'venom',
+              'frequency': 'başlangıçta, sonra 3 ayda bir', 'respondent': 'self', 'license': 'free', 'reference': '—', 'available': true}),
+            Instrument({'code': 'ait_global', 'name': 'Tedaviden genel fayda algısı', 'short_name': 'Genel fayda', 'domain': 'satisfaction',
+              'frequency': '3. aydan itibaren 3 ayda bir',
               'n_items': 2, 'scale_min': 0, 'scale_max': 10, 'recall': '—', 'higher_is_better': true,
               'respondent': 'self', 'license': 'free', 'reference': '—', 'available': true}),
             Instrument({'code': 'vqlq', 'name': 'Vespid (Arı) Alerjisi Yaşam Kalitesi Anketi', 'short_name': 'VQLQ',
@@ -127,6 +143,18 @@ List<Override> _overrides() => [
       medicationsProvider.overrideWith((ref) async => []),
       todayMedLogsProvider.overrideWith((ref) async => <String>{}),
       childrenProvider.overrideWith((ref) async => []),
+      instrumentProvider.overrideWith((ref, code) async => Instrument({
+            'code': 'gina_control', 'name': 'GINA astım semptom kontrolü', 'short_name': 'GINA kontrol', 'n_items': 4,
+            'scale_min': 0, 'scale_max': 1, 'recall': 'son 4 hafta', 'higher_is_better': false, 'respondent': 'self',
+            'license': 'free', 'reference': 'GINA', 'available': true, 'title': 'GINA astım semptom kontrolü',
+            'items': [
+              {'id': 'day', 'text': 'Son 4 haftada gündüz belirtiler haftada 2 kereden fazla oldu mu?',
+                'options': [{'value': 0, 'label': 'Hayır'}, {'value': 1, 'label': 'Evet'}]},
+              {'id': 'hours', 'text': 'Kaç saat işe gidemedin?', 'type': 'number', 'min': 0, 'max': 168, 'unit': 'saat'},
+              {'id': 'vas', 'text': 'Bugünkü sağlık durumun (0–100)', 'min': 0, 'max': 100, 'min_label': 'en kötü', 'max_label': 'en iyi'},
+              {'id': 'cond', 'text': 'Koşullu madde (görünmemeli)', 'show_if': {'day': 1}, 'options': [{'value': 0, 'label': 'Hayır'}]},
+            ],
+          })),
     ];
 
 Future<void> _loadFonts() async {
@@ -150,7 +178,7 @@ Future<void> _loadFonts() async {
 
 Future<void> _shot(WidgetTester t, String name) async {
   if (Platform.environment['SCREENSHOTS'] != '1') return;
-  final ro = t.binding.renderViews.first.child! as RenderBox;
+  final ro = t.binding.renderViews.first.child!;
   final boundary = ro is RenderRepaintBoundary ? ro : null;
   final layer = boundary?.debugLayer ?? t.binding.renderViews.first.debugLayer!;
   await t.runAsync(() async {
@@ -180,6 +208,7 @@ void main() {
           'symptoms': ['wheeze_sob'], 'wao_systemic_grade': 3, 'urgency': 'emergency'})),
     'trends': () => const TrendsScreen(),
     'questionnaires': () => const QuestionnairesScreen(),
+    'questionnaire_form': () => const QuestionnaireFormScreen(code: 'gina_control'),
   };
 
   for (final e in screens.entries) {

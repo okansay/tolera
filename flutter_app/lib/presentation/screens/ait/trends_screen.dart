@@ -47,11 +47,20 @@ class TrendsScreen extends ConsumerWidget {
               summary.when(
                 loading: () => const LoadingBox(),
                 error: (e, _) => ErrorBox(e),
-                data: (s) => Row(children: [
-                  _Stat('Ort. CSMS', s.meanCsms?.toStringAsFixed(2) ?? '—', '0–6'),
-                  _Stat('Kayıt günü', '${s.entries}', '/ ${s.days}'),
-                  _Stat('Belirtisiz', '${s.symptomFreeDays}', 'gün'),
-                  _Stat('İlaçsız', '${s.rescueFreeDays}', 'gün'),
+                data: (s) => Column(children: [
+                  Row(children: [
+                    _Stat('Ort. CSMS', s.meanCsms?.toStringAsFixed(2) ?? '—', '0–6'),
+                    _Stat('Kayıt günü', '${s.entries}', '/ ${s.days}'),
+                    _Stat('Belirtisiz', '${s.symptomFreeDays}', 'gün'),
+                    _Stat('İlaçsız', '${s.rescueFreeDays}', 'gün'),
+                  ]),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    _Stat('Ort. TNSS', s.meanTnss?.toStringAsFixed(1) ?? '—', 'burun 0–12'),
+                    _Stat('Ort. TOSS', s.meanToss?.toStringAsFixed(1) ?? '—', 'göz 0–6'),
+                    _Stat('İyi gün', '${s.wellDays}', 'gün'),
+                    _Stat('VAS ≥50', '${s.vasUncontrolledDays}', '/ ${s.vasDays} gün'),
+                  ]),
                 ]),
               ),
               const SectionLabel('Günlük CSMS (0–6)'),

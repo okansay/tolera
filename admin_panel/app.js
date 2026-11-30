@@ -414,8 +414,11 @@ async function viewPatient(id) {
           <td>${x.confirmed ? '<span class="pill good">Onaylı</span>' : `<button class="sm" data-ok="${x.id}">Onayla</button>`}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">Kayıt yok</td></tr>`}
       </tbody></table></div></div>
       <div class="two">
+        <div class="card"><h2>Ölçek takvimi</h2><div class="tw"><table><thead><tr><th>Ölçek</th><th>Durum</th><th>Sonraki</th><th>Son</th><th>Sıklık</th></tr></thead><tbody>
+          ${(d.questionnaire_schedule || []).map((x) => `<tr><td><b>${esc(x.short_name)}</b><div class="small muted">${esc(x.name)}</div></td><td>${{overdue: '<span class="pill bad">Gecikmiş</span>', due: '<span class="pill warn">Sırası geldi</span>', upcoming: '<span class="pill good">Planlı</span>', not_available: '<span class="pill">Form yüklenmedi</span>'}[x.status] || esc(x.status)}</td><td>${fmtD(x.next_due)}</td><td>${fmtD(x.last_completed)}</td><td class="small">${esc(x.frequency)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Aktif tedavi yok</td></tr>`}
+        </tbody></table></div></div>
         <div class="card"><h2>Ölçekler</h2><div class="tw"><table><thead><tr><th>Ölçek</th><th>Tarih</th><th class="num">Toplam</th><th>Alt skorlar</th></tr></thead><tbody>
-          ${d.questionnaires.map((q) => `<tr><td>${esc(q.name)}</td><td>${fmtD(q.at)}</td><td class="num">${num(q.scores.total)}</td><td class="small">${esc(Object.entries(q.scores).filter(([k]) => k !== "total").map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · "))}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Yanıt yok</td></tr>`}
+          ${d.questionnaires.map((q) => `<tr><td>${esc(q.name)}</td><td>${fmtD(q.at)}</td><td class="num">${num(q.scores.total)}</td><td class="small">${q.scores.interpretation ? `<b>${esc(q.scores.interpretation)}</b> · ` : ""}${esc(Object.entries(q.scores).filter(([k]) => k !== "total" && k !== "interpretation").map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · "))}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Yanıt yok</td></tr>`}
         </tbody></table></div></div>
         <div class="card"><h2>Arı sokmaları</h2><div class="tw"><table><thead><tr><th>Tarih</th><th>Böcek</th><th>Reaksiyon</th><th class="num">WAO</th><th>Otoenj.</th><th>Acil</th></tr></thead><tbody>
           ${d.stings.map((s) => `<tr><td>${fmtD(s.occurred_at)}</td><td>${INSECT[s.insect] || s.insect}</td><td>${esc(s.reaction)}</td><td class="num">${num(s.grade)}</td><td>${s.autoinjector ? "Evet" : "—"}</td><td>${s.er ? "Evet" : "—"}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Kayıt yok</td></tr>`}
@@ -533,8 +536,9 @@ async function viewReports() {
 async function viewInstruments() {
   const list = await api("/instruments");
   $app.innerHTML = shell(`<div class="head"><div><h1>Ölçekler</h1><div class="muted small">Lisanslı / geçerliliği gösterilmiş Türkçe formların yüklenmesi</div></div></div>
-    <div class="card" style="padding:0"><div class="tw"><table><thead><tr><th>Ölçek</th><th class="num">Madde</th><th>Yanıt</th><th>Lisans</th><th>Türkçe geçerlilik</th><th class="num">Yüklü</th><th>Durum</th><th></th></tr></thead><tbody>
+    <div class="card" style="padding:0"><div class="tw"><table><thead><tr><th>Ölçek</th><th class="num">Madde</th><th>Yanıt</th><th>Sıklık / kaynak</th><th>Lisans</th><th>Türkçe geçerlilik</th><th class="num">Yüklü</th><th>Durum</th><th></th></tr></thead><tbody>
     ${list.map((i) => `<tr><td><b>${esc(i.short_name)}</b><div class="small muted">${esc(i.name)}</div></td><td class="num">${i.n_items}</td><td>${esc(i.scale)}</td>
+      <td class="small" style="white-space:normal;max-width:220px">${esc(i.frequency || "")}${i.condition === "asthma" ? " · yalnızca astımlılarda" : ""}<br><span class="muted">${esc(i.eaaci_source || "")}</span></td>
       <td class="small">${esc(i.license)}<br>${esc(i.license_holder)}</td><td class="small" style="white-space:normal;max-width:240px">${esc(i.turkish_validation || "—")}</td>
       <td class="num">${i.builtin ? "yerleşik" : i.loaded_items}</td>
       <td>${i.builtin || i.is_enabled ? '<span class="pill good">Etkin</span>' : '<span class="pill">Kapalı</span>'}</td>
@@ -548,7 +552,8 @@ async function viewInstruments() {
     ed.hidden = false;
     ed.innerHTML = `<h2>${esc(i.short_name)} — metin yükle</h2>
       <p class="small muted">JSON biçimi: <code>{"title": "...", "instructions": "...", "items": [{"id":"q1","text":"...","domain":"..."}], "options": [{"value":0,"label":"..."}]}</code>.
-      ${esc(i.short_name)} için ${i.n_items} madde gerekir${i.code === "carat" ? " (kimlikler q1…q10)" : ""}. Yalnızca geliştiriciden/lisans sahibinden alınan geçerli Türkçe formu yükleyin.</p>
+      ${esc(i.short_name)} için ${i.n_items} madde gerekir${i.required_ids && i.required_ids.length ? ` (zorunlu kimlikler: ${esc(i.required_ids.join(", "))})` : ""}${i.code === "hads" ? " (7 maddede domain:\"A\", 7 maddede domain:\"D\")" : ""}.
+      Madde bazında <code>options</code>, <code>min</code>/<code>max</code>, <code>reverse</code>, <code>type:"number"</code> (saat vb.) ve koşullu gösterim için <code>show_if: {"q1": 1}</code> kullanılabilir. Yalnızca geliştiriciden/lisans sahibinden alınan geçerli Türkçe formu yükleyin.</p>
       <textarea id="js" rows="14" style="width:100%;font-family:monospace;font-size:12px"></textarea>
       <label class="chk"><input type="checkbox" id="lic"> Lisans / kullanım izni alındı</label>
       <label class="chk"><input type="checkbox" id="en"> Hastalara aç</label>

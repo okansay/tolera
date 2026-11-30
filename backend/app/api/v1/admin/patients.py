@@ -36,6 +36,7 @@ from app.services.pdf_report import build_pdf_for_user
 
 from .deps import audit, current_admin, current_admin_or_query, require_super
 
+from app.services.questionnaire_schedule import schedule_for
 router = APIRouter()
 TZ = ZoneInfo("Europe/Istanbul")
 
@@ -256,6 +257,7 @@ async def patient_detail(
     all_rx = (await db.execute(select(AitReaction).where(AitReaction.user_id == user_id)
                                .order_by(AitReaction.occurred_at.desc()))).scalars().all()
     audit(db, admin, "patient_view", request, "user", user_id)
+    q_schedule = await schedule_for(db, user_id)
     by_day = {e.entry_date: e for e in m["diary"]}
     days = [d_from + timedelta(days=i) for i in range((d_to - d_from).days + 1)]
     return {
@@ -274,8 +276,10 @@ async def patient_detail(
             "interval_days": c.maintenance_interval_days, "tryptase": c.baseline_tryptase,
             "autoinjector": c.has_autoinjector, "autoinjector_expiry": c.autoinjector_expiry,
             "index_grade": c.index_reaction_grade, "prescriber": c.prescriber_name,
+            "has_asthma": c.has_asthma,
             "adherence": _slit_adherence(c, m["doses"], d_from, d_to),
         } for c in m["courses"]],
+        "questionnaire_schedule": q_schedule,
         "daily": [{
             "date": d,
             "dss": by_day[d].dss if d in by_day else None,
@@ -448,6 +452,8 @@ async def list_instruments(_: AdminUser = Depends(current_admin), db: AsyncSessi
         t = texts.get(i.code)
         out.append({
             "code": i.code, "short_name": i.short_name, "name": i.name, "n_items": i.n_items,
+            "domain": i.domain, "frequency": i.frequency, "eaaci_source": i.eaaci_source,
+            "required_ids": list(i.required_ids), "condition": i.condition,
             "scale": f"{i.scale_min}–{i.scale_max}", "license": i.license, "license_holder": i.license_holder,
             "turkish_validation": i.turkish_validation, "builtin": i.builtin_text,
             "loaded_items": len(t.items) if t else 0, "license_confirmed": t.license_confirmed if t else False,
@@ -472,8 +478,12 @@ async def upsert_instrument_text(
         raise HTTPException(422, "Her maddenin 'text' alanı olmalı")
     if len(ids) != inst.n_items:
         raise HTTPException(422, f"{inst.short_name} {inst.n_items} madde içermeli (gelen: {len(ids)})")
-    if inst.scoring == "carat" and set(ids) != {f"q{i}" for i in range(1, 11)}:
-        raise HTTPException(422, "CARAT madde kimlikleri q1…q10 olmalı")
+    if inst.required_ids and not set(inst.required_ids) <= set(ids):
+        raise HTTPException(422, f"{inst.short_name} madde kimlikleri şunları içermeli: {', '.join(inst.required_ids)}")
+    if inst.scoring == "hads":
+        doms = [it.get("domain") for it in payload.items]
+        if doms.count("A") != 7 or doms.count("D") != 7:
+            raise HTTPException(422, "HADS: 7 maddede domain='A', 7 maddede domain='D' olmalı")
     if payload.is_enabled and not payload.license_confirmed:
         raise HTTPException(422, "Lisans/izin onaylanmadan ölçek etkinleştirilemez")
     t = await db.get(InstrumentText, (code, "tr"))

@@ -58,6 +58,7 @@ class AitCourse {
   String? get clinic => j['clinic'] as String?;
   double? get baselineTryptase => _f(j['baseline_tryptase']);
   bool? get hasAutoinjector => j['has_autoinjector'] as bool?;
+  bool get hasAsthma => j['has_asthma'] as bool? ?? false;
   DateTime? get autoinjectorExpiry => _d(j['autoinjector_expiry']);
   int? get indexReactionGrade => j['index_reaction_grade'] as int?;
   String? get notes => j['notes'] as String?;
@@ -157,6 +158,11 @@ class DiarySummary {
   double? get meanVas => _f(j['mean_vas_global']);
   int get symptomFreeDays => j['symptom_free_days'] as int? ?? 0;
   int get rescueFreeDays => j['rescue_free_days'] as int? ?? 0;
+  double? get meanTnss => _f(j['mean_tnss']);
+  double? get meanToss => _f(j['mean_toss']);
+  int get wellDays => j['well_days'] as int? ?? 0;
+  int get vasUncontrolledDays => j['vas_uncontrolled_days'] as int? ?? 0;
+  int get vasDays => j['vas_days'] as int? ?? 0;
 }
 
 class Instrument {
@@ -183,7 +189,37 @@ class Instrument {
   List<Map<String, dynamic>> get options =>
       ((j['options'] as List?) ?? const []).cast<Map<String, dynamic>>();
   DateTime? get lastCompletedAt => _dt(j['last_completed_at']);
+  String get frequency => j['frequency'] as String? ?? '';
+  String get domain => j['domain'] as String? ?? 'qol';
+  String get eaaciSource => j['eaaci_source'] as String? ?? '';
 }
+
+/// Ölçek takvimi kalemi (sunucu hesaplar).
+class ScheduleItem {
+  ScheduleItem(this.j);
+  final Map<String, dynamic> j;
+  String get code => j['code'] as String;
+  String get name => j['name'] as String;
+  String get shortName => j['short_name'] as String;
+  String get domain => j['domain'] as String? ?? 'qol';
+  bool get available => j['available'] as bool? ?? false;
+  String get status => j['status'] as String;
+  bool get isDue => status == 'due' || status == 'overdue';
+  bool get isOverdue => status == 'overdue';
+  DateTime get nextDue => DateTime.parse(j['next_due'] as String);
+  DateTime? get lastCompleted => j['last_completed'] == null ? null : DateTime.parse(j['last_completed'] as String);
+  String get frequency => j['frequency'] as String? ?? '';
+}
+
+const domainLabels = {
+  'control': 'Hastalık kontrolü',
+  'qol': 'Yaşam kalitesi',
+  'asthma': 'Astım',
+  'venom': 'Arı alerjisi',
+  'psych': 'Ruhsal durum',
+  'generic': 'Genel sağlık ve iş',
+  'satisfaction': 'Tedavi memnuniyeti',
+};
 
 class QResponse {
   QResponse(this.j);
@@ -192,6 +228,7 @@ class QResponse {
   DateTime get at => _dt(j['administered_at'])!;
   Map<String, dynamic> get scores => (j['scores'] as Map).cast<String, dynamic>();
   double? get total => _f(scores['total']);
+  String? get interpretation => scores['interpretation'] as String?;
 }
 
 class Sting {

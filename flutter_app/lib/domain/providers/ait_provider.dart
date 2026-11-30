@@ -75,6 +75,12 @@ final catalogProvider = FutureProvider.autoDispose<List<Instrument>>((ref) async
   return (r.data as List).map((e) => Instrument((e as Map).cast<String, dynamic>())).toList();
 });
 
+final questionnaireScheduleProvider = FutureProvider.autoDispose<List<ScheduleItem>>((ref) async {
+  ref.watch(selectedProfileProvider);
+  final r = await _dio.get(ApiConstants.qSchedule);
+  return (r.data as List).map((e) => ScheduleItem((e as Map).cast<String, dynamic>())).toList();
+});
+
 final instrumentProvider =
     FutureProvider.autoDispose.family<Instrument, String>((ref, code) async {
   final r = await _dio.get('${ApiConstants.qCatalog}/$code');

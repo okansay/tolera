@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/offline.dart';
+import '../../../core/notifications/notification_service.dart';
 import '../../../domain/legal/consent_texts.dart';
 import '../auth/consent_gate_screen.dart';
 
@@ -94,6 +95,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     ref.invalidate(dosesProvider(null));
     ref.invalidate(medicationsProvider);
     ref.invalidate(todayMedLogsProvider);
+    ref.invalidate(questionnaireScheduleProvider);
   }
 
   bool _consentOpen = false;
@@ -114,6 +116,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   @override
   Widget build(BuildContext context) {
     ref.listen(profileProvider, (_, next) => _maybeAskConsent(next.valueOrNull));
+    // Ölçek takvimi geldikçe telefondaki yerel hatırlatmaları güncelle
+    ref.listen<AsyncValue<List<ScheduleItem>>>(questionnaireScheduleProvider, (_, next) {
+      final list = next.valueOrNull;
+      if (list == null) return;
+      final avail = list.where((s) => s.available);
+      NotificationService.syncQuestionnaireReminders(
+        due: [for (final s in avail.where((s) => s.isDue)) s.shortName],
+        upcoming: [for (final s in avail.where((s) => s.status == 'upcoming')) (s.shortName, s.nextDue)],
+      );
+    });
     _maybeAskConsent(ref.read(profileProvider).valueOrNull);
     return const _DashboardBody();
   }
@@ -170,6 +182,7 @@ class _DashboardBody extends ConsumerWidget {
                     loading: () => const SizedBox(height: 140),
                     error: (_, __) => const SizedBox.shrink(),
                   ),
+                  const _DueQuestionnaires(),
                   const SizedBox(height: 16),
                   const AppSectionHeader(title: 'Hızlı Eylem'),
                   GridView.count(
@@ -509,6 +522,40 @@ class _TodayCard extends StatelessWidget {
           ]),
         ),
       ]),
+    );
+  }
+}
+
+
+/// Takvime göre sırası gelmiş ölçekler (varsa).
+class _DueQuestionnaires extends ConsumerWidget {
+  const _DueQuestionnaires();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final due = (ref.watch(questionnaireScheduleProvider).valueOrNull ?? const <ScheduleItem>[])
+        .where((s) => s.available && s.isDue)
+        .toList();
+    if (due.isEmpty) return const SizedBox.shrink();
+    final overdue = due.any((s) => s.isOverdue);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: AppCard(
+        onTap: () => context.push('/questionnaires'),
+        child: Row(children: [
+          Icon(Icons.assignment_outlined, color: overdue ? AppColors.red : AppColors.brand),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(due.length == 1 ? 'Doldurman gereken 1 ölçek var' : 'Doldurman gereken ${due.length} ölçek var',
+                  style: AppTextStyles.bodyBold),
+              const SizedBox(height: 2),
+              Text(due.map((s) => s.shortName).join(' · '),
+                  style: AppTextStyles.small, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.ink3),
+        ]),
+      ),
     );
   }
 }

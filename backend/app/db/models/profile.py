@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, SmallInteger, String
+from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, SmallInteger, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -37,6 +37,12 @@ class Profile(Base):
     province_code: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     district: Mapped[str | None] = mapped_column(String(100), nullable=True)
     diagnosis_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Klinik özet: tanılar (allergic_rhinitis | asthma | allergic_conjunctivitis |
+    # atopic_dermatitis), kilo/boy
+    diagnoses: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]", nullable=False)
+    weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    height_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    anthropometry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     doctor_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     doctor_email: Mapped[str | None] = mapped_column(String(255), nullable=True)

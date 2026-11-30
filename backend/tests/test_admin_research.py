@@ -116,6 +116,15 @@ async def test_full_research_flow(client: AsyncClient) -> None:
     det = (await client.get(f"{A}/patients/{ece['user_id']}", headers=sup)).json()
     assert det["courses"][0]["route"] == "SLIT tablet" and det["row"]["study_code"] == codes[0]["code"]
     assert det["reactions"][0]["symptoms"] == ["Yaygın kurdeşen"]
+    assert det["courses"][0]["summary"]["reaction_counts"]["systemic"] == 1
+    assert "diagnoses" in det["profile"] and "questionnaire_schedule" in det
+    r = await client.post(f"{A}/patients/{ece['user_id']}/measurements", headers=sup,
+                          json={"measured_on": "2026-11-01", "kind": "feno", "value": 41})
+    assert r.status_code == 201
+    tl = (await client.get(f"{A}/patients/{ece['user_id']}/timeline", headers=sup)).json()
+    assert len(tl["months"]) == 12 and tl["measurements"]["feno"][0]["source"] == "clinic"
+    mid = r.json()["id"]
+    assert (await client.delete(f"{A}/measurements/{mid}", headers=sup)).status_code == 204
     r = await client.patch(f"{A}/reactions/{rx['id']}", headers=sup, json={"wao_systemic_grade": 1, "confirmed": True})
     assert r.status_code == 200
     det = (await client.get(f"{A}/patients/{ece['user_id']}", headers=sup)).json()

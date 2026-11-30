@@ -13,6 +13,7 @@ from app.db.models.profile import Profile
 from app.db.models.user import User
 from app.deps import get_subject
 from app.schemas.ait import InstrumentOut, ResponseCreate, ResponseOut, ScheduleItemOut
+from app.core.schedule import CourseInfo, applicable_courses
 from app.services.questionnaire_schedule import schedule_for
 
 router = APIRouter()
@@ -74,8 +75,10 @@ async def catalog(
         select(AitCourse).where(AitCourse.user_id == subject.id, AitCourse.is_active.is_(True))
     )).scalars().all()
     groups = {c.allergen_group for c in active}
-    asthma = any(c.has_asthma for c in active)
     age = None if all_ages else _age(prof.birth_date if prof else None)
+    dx = set((prof.diagnoses or []) if prof else [])
+    infos = [CourseInfo(c.allergen_group, c.start_date, bool(c.has_asthma), bool(c.has_autoinjector), c.route)
+             for c in active]
     texts = await _texts(db)
     last = dict(
         (await db.execute(
@@ -86,7 +89,7 @@ async def catalog(
     )
     out = []
     for inst in ins.catalog_for(age, groups):
-        if inst.condition == "asthma" and not asthma:
+        if inst.condition and not applicable_courses(inst, infos, None, dx):
             continue
         v = _view(inst, texts.get(inst.code), with_items=False)
         v.last_completed_at = last.get(inst.code)

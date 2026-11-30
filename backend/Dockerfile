@@ -25,5 +25,7 @@ RUN poetry install --no-root --no-interaction --no-ansi --without dev
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
+RUN mkdir -p /app/uploads
+ENV UPLOAD_DIR=/app/uploads
 
 EXPOSE 8000

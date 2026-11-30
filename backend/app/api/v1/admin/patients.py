@@ -36,6 +36,12 @@ from app.services.pdf_report import build_pdf_for_user
 
 from .deps import audit, current_admin, current_admin_or_query, require_super
 
+from app.api.v1.ait import _asthma_control, _course_view
+from app.api.v1.clinical import DIAGNOSIS_LABELS
+from app.core.labels import MEASUREMENT_KINDS
+from app.db.models.ait import ClinicalMeasurement, ReactionPhoto
+from app.schemas.ait import MeasurementIn
+from app.services.timeline import build_timeline
 from app.services.questionnaire_schedule import schedule_for
 router = APIRouter()
 TZ = ZoneInfo("Europe/Istanbul")
@@ -43,7 +49,7 @@ TZ = ZoneInfo("Europe/Istanbul")
 GENDER = {"female": "Kız/Kadın", "male": "Erkek", "other": "Diğer"}
 ROLE = {"patient": "Hasta", "parent": "Ebeveyn", "child_proxy": "Çocuk profili"}
 ROUTE = {"scit": "SCIT", "slit_drops": "SLIT damla", "slit_tablet": "SLIT tablet"}
-PHASE = {"buildup": "Doz artırma", "maintenance": "İdame", "completed": "Tamamlandı", "stopped": "Bırakıldı"}
+PHASE = {"initiation": "Başlangıç", "buildup": "Yükseltme (doz artırma)", "maintenance": "İdame", "completed": "Tamamlandı", "stopped": "Bırakıldı"}
 
 
 def _dates(d_from: date | None, d_to: date | None) -> tuple[date, date]:
@@ -258,6 +264,18 @@ async def patient_detail(
                                .order_by(AitReaction.occurred_at.desc()))).scalars().all()
     audit(db, admin, "patient_view", request, "user", user_id)
     q_schedule = await schedule_for(db, user_id)
+    photos: dict = {}
+    for ph in (await db.execute(select(ReactionPhoto).where(ReactionPhoto.user_id == user_id)
+                                .order_by(ReactionPhoto.created_at))).scalars():
+        photos.setdefault(ph.reaction_id, []).append(str(ph.id))
+    measurements = (await db.execute(select(ClinicalMeasurement).where(ClinicalMeasurement.user_id == user_id)
+                                     .order_by(ClinicalMeasurement.measured_on.desc()))).scalars().all()
+    asthma = await _asthma_control(db, user_id)
+    summ = {c.id: (await _course_view(db, c, asthma)).model_dump(mode="json") for c in m["courses"]}
+    SUMMARY_KEYS = ("adherence_30d", "adherence_90d", "last_dose_at", "last_dose_amount", "last_site",
+                    "suggested_site", "doses_taken_30d", "doses_missed_30d", "days_unrecorded_30d",
+                    "skip_reasons_30d", "usual_time", "on_time_pct", "late_injections_12m",
+                    "reaction_counts", "last_reaction", "next_dose_due", "first_dose_date", "days_on_treatment")
     by_day = {e.entry_date: e for e in m["diary"]}
     days = [d_from + timedelta(days=i) for i in range((d_to - d_from).days + 1)]
     return {
@@ -267,6 +285,9 @@ async def patient_detail(
             "gender": GENDER.get(p.gender or "", p.gender), "city": p.city, "district": p.district,
             "doctor_name": p.doctor_name, "doctor_email": p.doctor_email, "doctor_clinic": p.doctor_clinic,
             "kvkk_accepted_at": p.kvkk_accepted_at, "consent_version": p.consent_version,
+            "diagnoses": [DIAGNOSIS_LABELS.get(x, x) for x in (p.diagnoses or [])],
+            "weight_kg": p.weight_kg, "height_cm": p.height_cm, "anthropometry_date": p.anthropometry_date,
+            "bmi": round(p.weight_kg / (p.height_cm / 100) ** 2, 1) if p.weight_kg and p.height_cm else None,
         },
         "courses": [{
             "id": str(c.id), "group": c.allergen_group, "allergens": c.allergens,
@@ -277,9 +298,16 @@ async def patient_detail(
             "autoinjector": c.has_autoinjector, "autoinjector_expiry": c.autoinjector_expiry,
             "index_grade": c.index_reaction_grade, "prescriber": c.prescriber_name,
             "has_asthma": c.has_asthma,
+            "route_code": c.route,
+            "summary": {k: summ[c.id].get(k) for k in SUMMARY_KEYS},
             "adherence": _slit_adherence(c, m["doses"], d_from, d_to),
         } for c in m["courses"]],
         "questionnaire_schedule": q_schedule,
+        "asthma_control": asthma,
+        "measurements": [{"id": str(m.id), "date": m.measured_on, "kind": m.kind,
+                          "label": MEASUREMENT_KINDS.get(m.kind, (m.kind, ""))[0],
+                          "unit": MEASUREMENT_KINDS.get(m.kind, ("", ""))[1], "value": m.value,
+                          "source": m.source, "note": m.note} for m in measurements],
         "daily": [{
             "date": d,
             "dss": by_day[d].dss if d in by_day else None,
@@ -301,6 +329,7 @@ async def patient_detail(
             "treatments": x.treatments, "wao_systemic_grade": x.wao_systemic_grade,
             "wao_slit_grade": x.wao_slit_grade, "confirmed": x.grade_confirmed_by_doctor,
             "discontinued": x.led_to_discontinuation, "notes": x.notes,
+            "local_size_class": x.local_size_class, "photos": photos.get(x.id, []),
         } for x in all_rx],
         "questionnaires": [{
             "instrument": q.instrument,
@@ -351,9 +380,8 @@ async def patient_pdf(
 ) -> Response:
     d_from, d_to = _dates(d_from, d_to)
     await _one(db, user_id)
-    pdf = await build_pdf_for_user(db, user_id, d_from, d_to,
-                                   ["courses", "adherence", "diary", "reactions", "questionnaires",
-                                    "stings", "medications"])
+    from app.schemas.reports import SECTIONS
+    pdf = await build_pdf_for_user(db, user_id, d_from, d_to, list(SECTIONS))
     audit(db, admin, "patient_pdf", request, "user", user_id)
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="tolera_{str(user_id)[:8]}.pdf"'})
@@ -495,3 +523,64 @@ async def upsert_instrument_text(
     audit(db, admin, "instrument_text", request, "instrument", code,
           enabled=payload.is_enabled, n=len(ids))
     return {"ok": True}
+
+
+@router.get("/patients/{user_id}/timeline")
+async def patient_timeline(
+    user_id: uuid.UUID,
+    d_from: date | None = Query(default=None, alias="from"),
+    d_to: date | None = Query(default=None, alias="to"),
+    _: AdminUser = Depends(current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    d_to = d_to or date.today()
+    if d_from is None:
+        idx = d_to.year * 12 + d_to.month - 1 - 11
+        d_from = date(idx // 12, idx % 12 + 1, 1)
+    await _one(db, user_id)
+    return await build_timeline(db, user_id, d_from, d_to)
+
+
+@router.post("/patients/{user_id}/measurements", status_code=201)
+async def add_patient_measurement(
+    user_id: uuid.UUID, payload: MeasurementIn, request: Request,
+    admin: AdminUser = Depends(current_admin), db: AsyncSession = Depends(get_db),
+) -> dict:
+    await _one(db, user_id)
+    m = ClinicalMeasurement(user_id=user_id, source="clinic", **payload.model_dump())
+    db.add(m)
+    await db.flush()
+    audit(db, admin, "measurement_add", request, "user", user_id, kind=payload.kind)
+    return {"id": str(m.id)}
+
+
+@router.delete("/measurements/{mid}", status_code=204, response_model=None)
+async def delete_patient_measurement(
+    mid: uuid.UUID, request: Request,
+    admin: AdminUser = Depends(current_admin), db: AsyncSession = Depends(get_db),
+) -> Response:
+    m = await db.get(ClinicalMeasurement, mid)
+    if not m:
+        raise HTTPException(404, "Kayıt bulunamadı")
+    audit(db, admin, "measurement_delete", request, "user", m.user_id, kind=m.kind)
+    await db.delete(m)
+    return Response(status_code=204)
+
+
+@router.get("/reaction-photos/{pid}")
+async def reaction_photo(
+    pid: uuid.UUID, request: Request,
+    admin: AdminUser = Depends(current_admin_or_query), db: AsyncSession = Depends(get_db),
+) -> Response:
+    from pathlib import Path
+
+    from fastapi.responses import FileResponse
+
+    from app.config import settings
+
+    ph = await db.get(ReactionPhoto, pid)
+    if not ph:
+        raise HTTPException(404, "Fotoğraf bulunamadı")
+    audit(db, admin, "photo_view", request, "user", ph.user_id)
+    return FileResponse(Path(settings.upload_dir) / ph.path, media_type=ph.content_type,
+                        headers={"Cache-Control": "private, no-store"})

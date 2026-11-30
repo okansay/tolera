@@ -20,17 +20,28 @@ class CourseInfo:
     start_date: date
     has_asthma: bool = False
     has_autoinjector: bool = False
+    route: str = "scit"
 
 
-def _applies(inst: Instrument, courses: list[CourseInfo], age: int | None) -> list[CourseInfo]:
+def applicable_courses(
+    inst: Instrument, courses: list[CourseInfo], age: int | None, diagnoses: set[str] | frozenset = frozenset(),
+) -> list[CourseInfo]:
+    """Ölçeğin bu kişiye uygulanabildiği tedaviler (boşsa uygulanmaz)."""
     if age is not None and not (inst.age_min <= age <= inst.age_max):
         return []
     rel = [c for c in courses if c.allergen_group in inst.allergen_groups]
     if inst.code == "aai_readiness":
         rel = [c for c in courses if c.allergen_group == "venom" or c.has_autoinjector]
     if inst.condition == "asthma":
-        rel = [c for c in rel if c.has_asthma]
+        rel = [c for c in rel if c.has_asthma or "asthma" in diagnoses]
+    elif inst.condition == "slit":
+        rel = [c for c in rel if c.route.startswith("slit")]
+    elif inst.condition:
+        rel = rel if inst.condition in diagnoses else []
     return rel
+
+
+_applies = applicable_courses
 
 
 def overdue_after(inst: Instrument) -> int:
@@ -44,12 +55,13 @@ def build(
     last_done: dict[str, date],
     available: set[str],
     today: date | None = None,
+    diagnoses: set[str] | frozenset = frozenset(),
 ) -> list[dict[str, Any]]:
     today = today or date.today()
     courses = list(courses)
     out: list[dict[str, Any]] = []
     for inst in CATALOG.values():
-        rel = _applies(inst, courses, age)
+        rel = applicable_courses(inst, courses, age, diagnoses)
         if not rel:
             continue
         anchor = min(c.start_date for c in rel)

@@ -119,11 +119,16 @@ LOCAL_CODES: dict[str, str] = {
     "oral_swelling": "Ağız içi / dil altı şişlik",
     "throat_irritation_local": "Boğazda tahriş (SLIT sonrası)",
     "gi_upset_local": "Mide rahatsızlığı (SLIT sonrası, sistemik belirti olmadan)",
+    "nausea_local": "Bulantı (SLIT sonrası, sistemik belirti olmadan)",
+    "abdominal_pain_local": "Karın ağrısı (SLIT sonrası, sistemik belirti olmadan)",
     "injection_redness": "Enjeksiyon yerinde kızarıklık",
     "injection_swelling": "Enjeksiyon yerinde şişlik",
     "injection_itch": "Enjeksiyon yerinde kaşıntı",
     "injection_pain": "Enjeksiyon yerinde ağrı",
 }
+
+ORAL_LOCAL = {"oral_itch", "oral_swelling", "throat_irritation_local"}
+GI_LOCAL = {"gi_upset_local", "nausea_local", "abdominal_pain_local"}
 
 LARGE_LOCAL_THRESHOLD_MM = 100
 
@@ -149,14 +154,15 @@ def wao_systemic_grade(
 
 
 def classify_reaction(
-    route: str | None, symptoms: Iterable[str], local_size_mm: int | None
+    route: str | None, symptoms: Iterable[str], local_size_mm: int | None,
+    local_size_class: str | None = None,
 ) -> str:
     """local_slit | local_scit | large_local | systemic"""
     syms = list(symptoms)
     if any(s in SYMPTOM_CODES for s in syms):
         return "systemic"
-    if route in ("scit",) or any(s.startswith("injection_") for s in syms):
-        if local_size_mm is not None and local_size_mm > LARGE_LOCAL_THRESHOLD_MM:
+    if route in ("scit",) or any(s.startswith("injection_") for s in syms) or local_size_class:
+        if (local_size_mm is not None and local_size_mm > LARGE_LOCAL_THRESHOLD_MM) or local_size_class == "gt_10":
             return "large_local"
         return "local_scit"
     return "local_slit"

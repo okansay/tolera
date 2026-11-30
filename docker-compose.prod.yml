@@ -27,6 +27,8 @@ services:
     command: gunicorn app.main:app -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 --timeout 60
     ports:
       - "127.0.0.1:${TOLERA_API_PORT:-8095}:8000"
+    volumes:
+      - tolera_uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -82,6 +84,8 @@ volumes:
     name: tolera_pg_data
   tolera_redis_data:
     name: tolera_redis_data
+  tolera_uploads:
+    name: tolera_uploads
 
 networks:
   tolera_net:

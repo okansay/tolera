@@ -11,7 +11,10 @@ Route = Literal["scit", "slit_drops", "slit_tablet"]
 Protocol = Literal[
     "conventional", "cluster", "rush", "ultra_rush", "preseasonal", "coseasonal", "perennial"
 ]
-Phase = Literal["buildup", "maintenance", "completed", "stopped"]
+Phase = Literal["initiation", "buildup", "maintenance", "completed", "stopped"]
+SkipReason = Literal["forgot", "side_effect", "travel", "ran_out", "child_refused", "family_refused", "financial",
+                     "illness", "asthma_flare", "oral_lesion", "doctor_advice", "no_benefit", "taste_inconvenient", "other"]
+LocalSize = Literal["none", "lt_2_5", "2_5_to_10", "gt_10"]
 
 AERO_ALLERGENS = {
     "d_pteronyssinus", "d_farinae", "grass_pollen", "tree_pollen", "olive", "birch",
@@ -32,6 +35,7 @@ class CourseBase(BaseModel):
     protocol: Protocol | None = None
     phase: Phase = "buildup"
     start_date: date
+    first_dose_date: date | None = None
     maintenance_start_date: date | None = None
     planned_end_date: date | None = None
     maintenance_interval_days: int | None = Field(default=None, ge=1, le=120)
@@ -65,6 +69,7 @@ class CourseUpdate(BaseModel):
     protocol: Protocol | None = None
     phase: Phase | None = None
     maintenance_start_date: date | None = None
+    first_dose_date: date | None = None
     planned_end_date: date | None = None
     end_date: date | None = None
     stop_reason: str | None = Field(default=None, max_length=200)
@@ -93,6 +98,23 @@ class CourseOut(CourseBase):
     next_dose_due: datetime | None = None
     days_on_treatment: int | None = None
     adherence_30d: float | None = None
+    adherence_90d: float | None = None
+    last_dose_at: datetime | None = None
+    last_dose_amount: str | None = None
+    last_site: str | None = None
+    suggested_site: str | None = None
+    doses_taken_30d: int = 0
+    doses_missed_30d: int = 0           # "almadım" olarak kaydedilen
+    days_unrecorded_30d: int | None = None   # SLIT: hiç kayıt girilmeyen gün
+    skip_reasons_30d: dict[str, int] = {}
+    usual_time: str | None = None       # SLIT: son 30 günde doz saatinin ortancası
+    self_reported_adherence_4w: float | None = None   # SLIT haftalık öz bildirim ortalaması (son 4)
+    self_reported_reasons: dict[str, int] = {}
+    on_time_pct: float | None = None    # SCIT: son 12 ayda planlanan aralık +7 gün içinde yapılan enjeksiyonlar
+    late_injections_12m: int | None = None
+    reaction_counts: dict[str, int] = {}
+    last_reaction: dict | None = None
+    asthma_control: dict | None = None
 
 
 # ─── Doz ──────────────────────────────────────────────────────────────
@@ -107,6 +129,7 @@ class DoseCreate(BaseModel):
     vial: str | None = Field(default=None, max_length=60)
     site: Literal["left_arm", "right_arm", "sublingual"] | None = None
     administered_at_place: Literal["clinic", "home"] | None = None
+    skip_reason: SkipReason | None = None
     observation_minutes: int | None = Field(default=None, ge=0, le=240)
     precheck: dict[str, bool] | None = None
     notes: str | None = Field(default=None, max_length=1000)
@@ -127,6 +150,7 @@ class ReactionCreate(BaseModel):
     onset_minutes: int | None = Field(default=None, ge=0, le=10080)
     symptoms: list[str] = Field(default_factory=list, max_length=40)
     local_size_mm: int | None = Field(default=None, ge=0, le=1000)
+    local_size_class: LocalSize | None = None
     duration_hours: float | None = Field(default=None, ge=0, le=720)
     troublesome: bool = False
     treatments: list[
@@ -155,6 +179,7 @@ class ReactionOut(BaseModel):
     category: str
     symptoms: list[str]
     local_size_mm: int | None
+    local_size_class: str | None = None
     duration_hours: float | None
     treatments: list[str]
     led_to_discontinuation: bool
@@ -181,6 +206,9 @@ class DiaryUpsert(BaseModel):
     ocular_itching: Score03 = Field(default=None, ge=0, le=3)
     ocular_watering: Score03 = Field(default=None, ge=0, le=3)
     asthma_symptoms: Score03 = Field(default=None, ge=0, le=3)
+    reliever_puffs: int | None = Field(default=None, ge=0, le=60)
+    itch_nrs: int | None = Field(default=None, ge=0, le=10)
+    sleep_loss_nrs: int | None = Field(default=None, ge=0, le=10)
     night_awakening: bool | None = None
     meds_used: list[str] = Field(default_factory=list, max_length=20)
     vas_global: int | None = Field(default=None, ge=0, le=100)
@@ -262,7 +290,7 @@ class ResponseCreate(BaseModel):
     course_id: uuid.UUID | None = None
     administered_at: datetime | None = None
     respondent: Literal["self", "caregiver", "child_with_caregiver"] = "self"
-    answers: dict[str, float]
+    answers: dict[str, float | list[str]]
     timepoint: Literal["baseline", "follow_up", "season_peak", "end_of_treatment"] | None = None
 
 
@@ -322,3 +350,26 @@ class ScheduleItemOut(BaseModel):
     interval_days: int
     frequency: str
     recall: str
+
+
+class MeasurementIn(BaseModel):
+    measured_on: date
+    kind: Literal["fev1_l", "fev1_pct", "fvc_l", "fev1_fvc", "pef", "feno", "blood_eos", "total_ige"]
+    value: float = Field(ge=0, le=100000)
+    note: str | None = Field(default=None, max_length=300)
+
+
+class MeasurementOut(MeasurementIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    source: str
+    created_at: datetime
+
+
+class PhotoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    reaction_id: uuid.UUID
+    content_type: str
+    size_bytes: int
+    created_at: datetime

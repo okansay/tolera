@@ -161,3 +161,18 @@ async def history(
         .limit(20)
     )
     return list(result.scalars().all())
+
+
+@router.get("/timeline")
+async def timeline(
+    months: int = Query(12, ge=1, le=60),
+    subject: User = Depends(get_subject),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Birleşik zaman çizelgesi (AİT dozu, rinit/astım skorları, kurtarıcı, FEV1, FeNO, reaksiyonlar)."""
+    from app.services.timeline import build_timeline
+
+    d_to = date.today()
+    idx = d_to.year * 12 + d_to.month - 1 - (months - 1)
+    d_from = date(idx // 12, idx % 12 + 1, 1)
+    return await build_timeline(db, subject.id, d_from, d_to)

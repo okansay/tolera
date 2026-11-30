@@ -5,6 +5,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean
 from xml.sax.saxutils import escape as _esc
+from zoneinfo import ZoneInfo
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -35,7 +36,7 @@ log = logging.getLogger(__name__)
 _FONT: str | None = None
 
 ROUTE = {"scit": "Subkutan (SCIT)", "slit_drops": "Dil altı damla", "slit_tablet": "Dil altı tablet"}
-PHASE = {"buildup": "Doz artırma", "maintenance": "İdame", "completed": "Tamamlandı",
+PHASE = {"initiation": "Başlangıç", "buildup": "Yükseltme (doz artırma)", "maintenance": "İdame", "completed": "Tamamlandı",
          "stopped": "Bırakıldı"}
 GROUP = {"aero": "Aeroalerjen", "venom": "Venom"}
 CATEGORY = {"local_slit": "Lokal (SLIT)", "local_scit": "Lokal (enjeksiyon yeri)",
@@ -61,6 +62,66 @@ def _font() -> str:
             continue
     _FONT = "Helvetica"
     return _FONT
+
+
+TZ = ZoneInfo("Europe/Istanbul")
+
+
+def _timeline_chart(tl: dict, font: str):
+    """Ortak x ekseni (aylar) üzerinde üst üste paneller: AİT dozu, CSMS/dMS, astım kontrolü,
+    kurtarıcı, FEV1 %, FeNO, sistemik reaksiyon."""
+    from reportlab.graphics.shapes import Drawing, Line, Rect, String
+
+    months = tl["monthly"]
+    n = max(len(months), 1)
+    W, left, right = 17 * cm, 3.2 * cm, 0.3 * cm
+    pw = W - left - right
+    panels = [
+        ("AİT dozu (adet)", [m["doses"] for m in months], "bar", "#0F766E"),
+        ("CSMS (0–6)", [m["csms"] for m in months], "line", "#2563EB"),
+        ("İlaç skoru dMS (0–3)", [m["dms"] for m in months], "line", "#D97706"),
+        ("Astım kontrol", [m["asthma_control"]["value"] if m["asthma_control"] else None for m in months], "line", "#7C3AED"),
+        ("Kurtarıcı (puf/ay)", [m["reliever_puffs"] for m in months], "bar", "#DC2626"),
+        ("FEV1 (% beklenen)", [m["fev1_pct"] for m in months], "line", "#059669"),
+        ("FeNO (ppb)", [m["feno"] for m in months], "line", "#9333EA"),
+        ("Sistemik reaksiyon", [m["systemic"] for m in months], "bar", "#B91C1C"),
+    ]
+    ph, gap = 1.25 * cm, 0.25 * cm
+    H = len(panels) * (ph + gap) + 0.8 * cm
+    d = Drawing(W, H)
+    step = pw / n
+    for i, (label, vals, kind, color) in enumerate(panels):
+        y0 = H - (i + 1) * (ph + gap)
+        d.add(Rect(left, y0, pw, ph, fillColor=colors.HexColor("#FAFAFB"), strokeColor=colors.HexColor("#E5E7EB"), strokeWidth=0.4))
+        d.add(String(2, y0 + ph / 2 - 3, label, fontName=font, fontSize=7, fillColor=colors.HexColor("#374151")))
+        nums = [v for v in vals if v is not None]
+        if not nums:
+            d.add(String(left + 4, y0 + ph / 2 - 3, "veri yok", fontName=font, fontSize=6.5, fillColor=colors.HexColor("#9CA3AF")))
+            continue
+        hi = max(nums) or 1
+        d.add(String(left - 2, y0 + ph - 7, f"{hi:g}", fontName=font, fontSize=5.5, textAnchor="end", fillColor=colors.HexColor("#6B7280")))
+        prev = None
+        for j, v in enumerate(vals):
+            cx = left + step * (j + 0.5)
+            if v is None:
+                prev = None if kind == "line" else prev
+                continue
+            h = (v / hi) * (ph - 4)
+            if kind == "bar":
+                bw = min(step * 0.6, 0.6 * cm)
+                d.add(Rect(cx - bw / 2, y0 + 1, bw, max(h, 0.5), fillColor=colors.HexColor(color), strokeColor=None))
+            else:
+                py = y0 + 2 + h
+                if prev:
+                    d.add(Line(prev[0], prev[1], cx, py, strokeColor=colors.HexColor(color), strokeWidth=1.2))
+                d.add(Rect(cx - 1.2, py - 1.2, 2.4, 2.4, fillColor=colors.HexColor(color), strokeColor=None))
+                prev = (cx, py)
+    for j, m in enumerate(months):
+        if n > 14 and j % 2:
+            continue
+        d.add(String(left + step * (j + 0.5), 4, m["month"][2:].replace("-", "/"), fontName=font, fontSize=6,
+                     textAnchor="middle", fillColor=colors.HexColor("#4B5563")))
+    return d
 
 
 def _avg(xs):
@@ -119,6 +180,66 @@ async def build_pdf_for_user(
     courses = (await db.execute(
         select(AitCourse).where(AitCourse.user_id == user_id).order_by(AitCourse.start_date)
     )).scalars().all()
+
+    if "summary" in include and profile:
+        from app.api.v1.ait import _asthma_control, _course_view
+        from app.api.v1.clinical import DIAGNOSIS_LABELS
+        from app.core.labels import SKIP_REASONS
+        from app.services.questionnaire_schedule import age_years
+
+        s.append(Paragraph("Klinik özet", h2))
+        dx = ", ".join(DIAGNOSIS_LABELS.get(d, d) for d in (profile.diagnoses or [])) or "—"
+        bmi = (round(profile.weight_kg / (profile.height_cm / 100) ** 2, 1)
+               if profile.weight_kg and profile.height_cm else None)
+        ac = await _asthma_control(db, user_id)
+        s.append(Paragraph(
+            f"<b>Yaş:</b> {age_years(profile.birth_date)} · <b>Kilo/boy:</b> {_fmt(profile.weight_kg, 1)} kg / "
+            f"{_fmt(profile.height_cm, 0)} cm" + (f" (VKİ {bmi})" if bmi else "")
+            + (f", ölçüm {profile.anthropometry_date:%d.%m.%Y}" if profile.anthropometry_date else "")
+            + f" · <b>Tanılar:</b> {_esc(dx)}"
+            + (f" · <b>Astım kontrolü:</b> {_esc(str(ac.get('interpretation') or ac.get('total')))} "
+               f"({ins.CATALOG[ac['instrument']].short_name}, {ac['at'][:10]})" if ac else ""), body))
+        rows = [["Tedavi", "Faz", "Son uygulama", "Sonraki", "Uyum", "Son reaksiyon"]]
+        for c in [c for c in courses if c.is_active]:
+            v = await _course_view(db, c, ac)
+            site = {"left_arm": "sol kol", "right_arm": "sağ kol"}.get(v.last_site or "", "")
+            last = (f"{v.last_dose_at.astimezone(TZ):%d.%m.%Y %H:%M}" if v.last_dose_at else "—") + (f" · {site}" if site else "")
+            if c.route == "scit":
+                adh = f"zamanında %{_fmt(v.on_time_pct, 0)}" if v.on_time_pct is not None else "—"
+                nxt = (f"{v.next_dose_due.astimezone(TZ):%d.%m.%Y}" if v.next_dose_due else "—") + (
+                    f" · öneri: {'sağ' if v.suggested_site == 'right_arm' else 'sol'} kol" if v.suggested_site else "")
+            else:
+                adh = (f"kayıt %{_fmt(v.adherence_30d, 0)} (30 g) / %{_fmt(v.adherence_90d, 0)} (90 g)"
+                       + (f"; öz bildirim %{_fmt(v.self_reported_adherence_4w, 0)}" if v.self_reported_adherence_4w is not None else ""))
+                nxt = f"günlük {c.daily_time or ''}".strip()
+            lr = v.last_reaction
+            lrt = "—" if not lr else f"{lr['at'][:10]} · {CATEGORY.get(lr['category'], lr['category'])}" + (
+                f" WAO {lr['wao_systemic_grade']}" if lr.get("wao_systemic_grade") else "")
+            rows.append([Paragraph(_esc(f"{ROUTE.get(c.route, c.route)} — {c.product_name or ''}"), small),
+                         PHASE.get(c.phase, c.phase), Paragraph(_esc(last), small), Paragraph(_esc(nxt), small),
+                         Paragraph(_esc(adh), small), Paragraph(_esc(lrt), small)])
+            reasons = {**v.skip_reasons_30d}
+            for k, n in v.self_reported_reasons.items():
+                reasons[k] = reasons.get(k, 0) + n
+            if reasons:
+                rows.append([Paragraph("↳ kaçırma nedenleri", small), "", Paragraph(_esc(", ".join(
+                    f"{SKIP_REASONS.get(k, k)} ({n})" for k, n in sorted(reasons.items(), key=lambda x: -x[1]))), small), "", "", ""])
+        if len(rows) > 1:
+            s.append(_table(rows, font, [3.6 * cm, 2 * cm, 3.2 * cm, 2.8 * cm, 3.4 * cm, 2.6 * cm]))
+
+    if "timeline" in include:
+        from app.services.timeline import build_timeline
+        tl = await build_timeline(db, user_id, date_from, date_to)
+        s.append(Paragraph("Birleşik seyir (aylık)", h2))
+        s.append(_timeline_chart(tl, font))
+        rows = [["Ay", "AİT dozu", "CSMS", "TNSS", "dMS", "Kurtarıcı (puf/gün)", "Astım kontrol", "FEV1 %", "FeNO", "Sist. rx"]]
+        for m in tl["monthly"]:
+            ac_ = m["asthma_control"]
+            rows.append([m["month"], str(m["doses"]), _fmt(m["csms"]), _fmt(m["tnss"]), _fmt(m["dms"]),
+                         f"{m['reliever_puffs']}/{m['reliever_days']}" if m["reliever_puffs"] is not None else "—",
+                         Paragraph(_esc(f"{ins.CATALOG[ac_['instrument']].short_name} {_fmt(ac_['value'])}") if ac_ else "—", small),
+                         _fmt(m["fev1_pct"], 0), _fmt(m["feno"], 0), str(m["systemic"])])
+        s.append(_table(rows, font, [1.6 * cm, 1.5 * cm, 1.4 * cm, 1.4 * cm, 1.2 * cm, 2.4 * cm, 3 * cm, 1.4 * cm, 1.3 * cm, 1.3 * cm]))
 
     if "courses" in include:
         s.append(Paragraph("İmmünoterapi tedavileri", h2))

@@ -1,15 +1,23 @@
 """AİT hasta uçları: tedavi, doz, reaksiyon, günlük, sokma, referans listeler."""
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.core import ait_scoring as sc
-from app.core.labels import ALLERGEN_LABELS
+from app.core.labels import ALLERGEN_LABELS, LOCAL_SIZE_CLASSES, MEASUREMENT_KINDS, SKIP_REASONS
 from app.db.base import get_db
-from app.db.models.ait import AitCourse, AitDose, AitReaction, DiaryEntry, StingEvent
+from app.db.models.ait import (
+    AitCourse, AitDose, AitReaction, ClinicalMeasurement, DiaryEntry, QuestionnaireResponse,
+    ReactionPhoto, StingEvent,
+)
 from app.db.models.user import User
 from app.deps import get_subject
 from app.schemas.ait import (
@@ -23,6 +31,9 @@ from app.schemas.ait import (
     DiaryUpsert,
     DoseCreate,
     DoseOut,
+    MeasurementIn,
+    MeasurementOut,
+    PhotoOut,
     ReactionCreate,
     ReactionOut,
     StingCreate,
@@ -35,6 +46,7 @@ reactions = APIRouter()
 diary = APIRouter()
 stings = APIRouter()
 reference = APIRouter()
+measurements = APIRouter()
 
 
 def _now() -> datetime:
@@ -50,14 +62,53 @@ async def _own_course(db: AsyncSession, subject: User, course_id: uuid.UUID) -> 
     return c
 
 
-async def _course_view(db: AsyncSession, c: AitCourse) -> CourseOut:
-    out = CourseOut.model_validate(c)
-    out.days_on_treatment = (date.today() - c.start_date).days if c.start_date else None
-    last = await db.scalar(
-        select(func.max(AitDose.taken_at)).where(
-            AitDose.course_id == c.id, AitDose.status == "taken"
-        )
+_TZ = ZoneInfo("Europe/Istanbul")
+ASTHMA_CONTROL_CODES = ("gina_control", "act", "cact", "acq5", "carat", "caratkids")
+SITES = {"left_arm": "right_arm", "right_arm": "left_arm"}
+
+
+async def _asthma_control(db: AsyncSession, user_id: uuid.UUID) -> dict | None:
+    q = await db.scalar(
+        select(QuestionnaireResponse).where(
+            QuestionnaireResponse.user_id == user_id,
+            QuestionnaireResponse.instrument.in_(ASTHMA_CONTROL_CODES),
+        ).order_by(QuestionnaireResponse.administered_at.desc()).limit(1)
     )
+    if not q:
+        return None
+    return {"instrument": q.instrument, "at": q.administered_at.isoformat(),
+            "total": q.scores.get("total"), "interpretation": q.scores.get("interpretation")}
+
+
+async def _course_view(db: AsyncSession, c: AitCourse, asthma: dict | None = None) -> CourseOut:
+    out = CourseOut.model_validate(c)
+    today = date.today()
+    out.days_on_treatment = (today - c.start_date).days if c.start_date else None
+    out.asthma_control = asthma
+    doses = (await db.execute(
+        select(AitDose).where(AitDose.course_id == c.id,
+                              AitDose.status.in_(("taken", "missed", "postponed")))
+        .order_by(AitDose.taken_at.desc().nullslast())
+    )).scalars().all()
+    taken = [d for d in doses if d.status == "taken" and d.taken_at]
+    if taken:
+        out.last_dose_at, out.last_dose_amount = taken[0].taken_at, (
+            " ".join(x for x in (taken[0].dose_amount, taken[0].dose_unit) if x) or None)
+        arms = [d.site for d in taken if d.site in SITES]
+        if arms:
+            out.last_site = arms[0]
+            out.suggested_site = SITES[arms[0]] if c.route == "scit" else None
+    t30 = datetime.combine(today - timedelta(days=29), datetime.min.time(), timezone.utc)
+    rec30 = [d for d in doses if (d.taken_at or d.created_at) and (d.taken_at or d.created_at) >= t30]
+    out.doses_taken_30d = sum(1 for d in rec30 if d.status == "taken")
+    out.doses_missed_30d = sum(1 for d in rec30 if d.status == "missed")
+    reasons: dict[str, int] = {}
+    for d in rec30:
+        if d.status in ("missed", "postponed") and d.skip_reason:
+            reasons[d.skip_reason] = reasons.get(d.skip_reason, 0) + 1
+    out.skip_reasons_30d = reasons
+    last = taken[0].taken_at if taken else None
+
     if c.route == "scit":
         if last and c.maintenance_interval_days and c.phase == "maintenance":
             out.next_dose_due = last + timedelta(days=c.maintenance_interval_days)
@@ -69,17 +120,73 @@ async def _course_view(db: AsyncSession, c: AitCourse) -> CourseOut:
         )
         if planned and (out.next_dose_due is None or planned < out.next_dose_due):
             out.next_dose_due = planned
+        # Zamanında enjeksiyon oranı: son 12 ay, idame aralığı biliniyorsa
+        if c.maintenance_interval_days:
+            ts = sorted(d.taken_at for d in taken if d.taken_at >= _now() - timedelta(days=365))
+            gaps = [(b - a).days for a, b in zip(ts, ts[1:])]
+            if gaps:
+                late = sum(1 for g in gaps if g > c.maintenance_interval_days + 7)
+                out.late_injections_12m = late
+                out.on_time_pct = round((len(gaps) - late) / len(gaps) * 100, 1)
     else:
-        # SLIT: son 30 gündeki doz günleri / takvim günleri
-        since = max(c.start_date, date.today() - timedelta(days=29))
-        span = (date.today() - since).days + 1
-        taken_days = await db.scalar(
-            select(func.count(func.distinct(func.date(AitDose.taken_at)))).where(
-                AitDose.course_id == c.id, AitDose.status == "taken",
-                AitDose.taken_at >= datetime.combine(since, datetime.min.time(), timezone.utc),
-            )
-        )
-        out.adherence_30d = round((taken_days or 0) / span * 100, 1) if span > 0 else None
+        from statistics import median
+
+        def adherence(days: int) -> float | None:
+            since = max(c.first_dose_date or c.start_date, today - timedelta(days=days - 1))
+            span = (today - since).days + 1
+            if span <= 0:
+                return None
+            got = {d.taken_at.astimezone(_TZ).date() for d in taken if d.taken_at.astimezone(_TZ).date() >= since}
+            return round(len(got) / span * 100, 1)
+
+        out.adherence_30d = adherence(30)
+        out.adherence_90d = adherence(90)
+        since = max(c.first_dose_date or c.start_date, today - timedelta(days=29))
+        recorded = {(d.taken_at or d.created_at).astimezone(_TZ).date() for d in rec30}
+        out.days_unrecorded_30d = sum(
+            1 for i in range((today - since).days + 1) if since + timedelta(days=i) not in recorded)
+        sr = (await db.execute(
+            select(QuestionnaireResponse).where(
+                QuestionnaireResponse.user_id == c.user_id,
+                QuestionnaireResponse.instrument == "slit_adherence",
+                QuestionnaireResponse.administered_at >= _now() - timedelta(days=35),
+            ).order_by(QuestionnaireResponse.administered_at.desc()).limit(4)
+        )).scalars().all()
+        if sr:
+            out.self_reported_adherence_4w = round(sum(r.scores.get("total", 0) for r in sr) / len(sr), 1)
+            rs: dict[str, int] = {}
+            for r in sr:
+                for k in r.scores.get("reasons", []):
+                    rs[k] = rs.get(k, 0) + 1
+            out.self_reported_reasons = rs
+        mins = [d.taken_at.astimezone(_TZ).hour * 60 + d.taken_at.astimezone(_TZ).minute
+                for d in taken if d.taken_at >= t30]
+        if mins:
+            m = int(median(mins))
+            out.usual_time = f"{m // 60:02d}:{m % 60:02d}"
+
+    rx = (await db.execute(
+        select(AitReaction).where(AitReaction.course_id == c.id).order_by(AitReaction.occurred_at.desc())
+    )).scalars().all()
+    counts = {"oral_local": 0, "gi_local": 0, "injection_local": 0, "large_local": 0, "systemic": 0}
+    for r in rx:
+        syms = set(r.symptoms)
+        if r.category == "systemic":
+            counts["systemic"] += 1
+        elif r.category == "large_local":
+            counts["large_local"] += 1
+        elif r.category == "local_scit":
+            counts["injection_local"] += 1
+        if syms & sc.ORAL_LOCAL:
+            counts["oral_local"] += 1
+        if syms & sc.GI_LOCAL:
+            counts["gi_local"] += 1
+    out.reaction_counts = counts
+    if rx:
+        r = rx[0]
+        out.last_reaction = {"at": r.occurred_at.isoformat(), "category": r.category,
+                             "wao_systemic_grade": r.wao_systemic_grade, "wao_slit_grade": r.wao_slit_grade,
+                             "local_size_mm": r.local_size_mm}
     return out
 
 
@@ -95,7 +202,8 @@ async def list_courses(
     if not include_inactive:
         q = q.where(AitCourse.is_active.is_(True))
     rows = (await db.execute(q.order_by(AitCourse.start_date.desc()))).scalars().all()
-    return [await _course_view(db, c) for c in rows]
+    asthma = await _asthma_control(db, subject.id)
+    return [await _course_view(db, c, asthma) for c in rows]
 
 
 @courses.post("/", response_model=CourseOut, status_code=status.HTTP_201_CREATED)
@@ -117,7 +225,7 @@ async def create_course(
     db.add(c)
     await db.flush()
     await db.refresh(c)
-    return await _course_view(db, c)
+    return await _course_view(db, c, await _asthma_control(db, subject.id))
 
 
 @courses.patch("/{course_id}", response_model=CourseOut)
@@ -135,7 +243,7 @@ async def update_course(
         c.end_date = c.end_date or date.today()
     await db.flush()
     await db.refresh(c)
-    return await _course_view(db, c)
+    return await _course_view(db, c, await _asthma_control(db, subject.id))
 
 
 @courses.delete("/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -257,7 +365,7 @@ async def create_reaction(
         )
         if not d:
             raise HTTPException(404, "Doz bulunamadı")
-    category = sc.classify_reaction(route, payload.symptoms, payload.local_size_mm)
+    category = sc.classify_reaction(route, payload.symptoms, payload.local_size_mm, payload.local_size_class)
     duration_min = payload.duration_hours * 60 if payload.duration_hours is not None else None
     grade, _ = sc.wao_systemic_grade(payload.symptoms, duration_min)
     slit_grade = None
@@ -277,6 +385,77 @@ async def create_reaction(
     await db.flush()
     await db.refresh(r)
     return _reaction_view(r, duration_min)
+
+
+PHOTO_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic"}
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
+
+
+@reactions.post("/{reaction_id}/photos", response_model=PhotoOut, status_code=status.HTTP_201_CREATED)
+async def upload_photo(
+    reaction_id: uuid.UUID,
+    file: UploadFile = File(...),
+    subject: User = Depends(get_subject),
+    db: AsyncSession = Depends(get_db),
+) -> ReactionPhoto:
+    r = await db.scalar(
+        select(AitReaction).where(AitReaction.id == reaction_id, AitReaction.user_id == subject.id))
+    if not r:
+        raise HTTPException(404, "Kayıt bulunamadı")
+    ext = PHOTO_TYPES.get((file.content_type or "").lower())
+    if not ext:
+        raise HTTPException(415, "Yalnızca JPEG, PNG, WEBP ya da HEIC fotoğraf yüklenebilir")
+    n = await db.scalar(select(func.count()).select_from(ReactionPhoto).where(ReactionPhoto.reaction_id == r.id))
+    if (n or 0) >= 6:
+        raise HTTPException(409, "Bir kayda en fazla 6 fotoğraf eklenebilir")
+    data = await file.read(MAX_PHOTO_BYTES + 1)
+    if len(data) > MAX_PHOTO_BYTES:
+        raise HTTPException(413, "Fotoğraf 8 MB'tan büyük olamaz")
+    pid = uuid.uuid4()
+    rel = f"reactions/{subject.id}/{pid}.{ext}"
+    full = Path(settings.upload_dir) / rel
+    full.parent.mkdir(parents=True, exist_ok=True)
+    full.write_bytes(data)
+    ph = ReactionPhoto(id=pid, user_id=subject.id, reaction_id=r.id, path=rel,
+                       content_type=file.content_type, size_bytes=len(data))
+    db.add(ph)
+    await db.flush()
+    await db.refresh(ph)
+    return ph
+
+
+@reactions.get("/{reaction_id}/photos", response_model=list[PhotoOut])
+async def list_photos(
+    reaction_id: uuid.UUID, subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> list[ReactionPhoto]:
+    rows = await db.execute(select(ReactionPhoto).where(
+        ReactionPhoto.reaction_id == reaction_id, ReactionPhoto.user_id == subject.id
+    ).order_by(ReactionPhoto.created_at))
+    return list(rows.scalars().all())
+
+
+@reactions.get("/photos/{photo_id}")
+async def get_photo(
+    photo_id: uuid.UUID, subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> FileResponse:
+    ph = await db.scalar(select(ReactionPhoto).where(
+        ReactionPhoto.id == photo_id, ReactionPhoto.user_id == subject.id))
+    if not ph:
+        raise HTTPException(404, "Fotoğraf bulunamadı")
+    return FileResponse(Path(settings.upload_dir) / ph.path, media_type=ph.content_type,
+                        headers={"Cache-Control": "private, max-age=3600"})
+
+
+@reactions.delete("/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_photo(
+    photo_id: uuid.UUID, subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> None:
+    ph = await db.scalar(select(ReactionPhoto).where(
+        ReactionPhoto.id == photo_id, ReactionPhoto.user_id == subject.id))
+    if not ph:
+        raise HTTPException(404, "Fotoğraf bulunamadı")
+    (Path(settings.upload_dir) / ph.path).unlink(missing_ok=True)
+    await db.delete(ph)
 
 
 @reactions.delete("/{reaction_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -431,6 +610,38 @@ MED_LABELS = {
 }
 
 
+@measurements.get("/", response_model=list[MeasurementOut])
+async def list_measurements(
+    kind: str | None = None, subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> list[ClinicalMeasurement]:
+    q = select(ClinicalMeasurement).where(ClinicalMeasurement.user_id == subject.id)
+    if kind:
+        q = q.where(ClinicalMeasurement.kind == kind)
+    return list((await db.execute(q.order_by(ClinicalMeasurement.measured_on.desc()))).scalars().all())
+
+
+@measurements.post("/", response_model=MeasurementOut, status_code=status.HTTP_201_CREATED)
+async def add_measurement(
+    payload: MeasurementIn, subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> ClinicalMeasurement:
+    m = ClinicalMeasurement(user_id=subject.id, source="patient", **payload.model_dump())
+    db.add(m)
+    await db.flush()
+    await db.refresh(m)
+    return m
+
+
+@measurements.delete("/{mid}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_measurement(
+    mid: uuid.UUID, subject: User = Depends(get_subject), db: AsyncSession = Depends(get_db),
+) -> None:
+    m = await db.scalar(select(ClinicalMeasurement).where(
+        ClinicalMeasurement.id == mid, ClinicalMeasurement.user_id == subject.id))
+    if not m:
+        raise HTTPException(404, "Kayıt bulunamadı")
+    await db.delete(m)
+
+
 @reference.get("/")
 async def reference_lists() -> dict:
     return {
@@ -462,4 +673,7 @@ async def reference_lists() -> dict:
             {"value": 3, "label": "Şiddetli (günlük işimi ya da uykumu engelliyor)"},
         ],
         "large_local_threshold_mm": sc.LARGE_LOCAL_THRESHOLD_MM,
+        "skip_reasons": [{"code": c, "label": lab} for c, lab in SKIP_REASONS.items()],
+        "local_size_classes": [{"code": c, "label": lab} for c, lab in LOCAL_SIZE_CLASSES.items()],
+        "measurement_kinds": [{"code": c, "label": lab, "unit": u} for c, (lab, u) in MEASUREMENT_KINDS.items()],
     }

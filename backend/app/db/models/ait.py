@@ -58,10 +58,11 @@ class AitCourse(Base, TimestampMixin):
     manufacturer: Mapped[str | None] = mapped_column(String(120), nullable=True)
     # conventional | cluster | rush | ultra_rush | preseasonal | coseasonal | perennial
     protocol: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    # buildup | maintenance | completed | stopped
+    # initiation (başlangıç) | buildup (yükseltme) | maintenance (idame) | completed | stopped
     phase: Mapped[str] = mapped_column(String(12), default="buildup", nullable=False)
 
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    first_dose_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     maintenance_start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     planned_end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -108,6 +109,9 @@ class AitDose(Base):
     vial: Mapped[str | None] = mapped_column(String(60), nullable=True)
     # left_arm | right_arm | sublingual
     site: Mapped[str | None] = mapped_column(String(15), nullable=True)
+    # Doz alınmadıysa neden: forgot | side_effect | illness | ran_out | travel |
+    # doctor_advice | asthma_flare | other
+    skip_reason: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # clinic | home
     administered_at_place: Mapped[str | None] = mapped_column(String(10), nullable=True)
     # SCIT/VIT: uygulama sonrası gözlem süresi (dk) tamamlandı mı
@@ -144,6 +148,8 @@ class AitReaction(Base):
     # Belirti kodları (app/core/ait_scoring.py SYMPTOM_CODES)
     symptoms: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)
     local_size_mm: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Lokal reaksiyon boyutu sınıfı: none | lt_2_5 | 2_5_to_10 | gt_10 (cm)
+    local_size_class: Mapped[str | None] = mapped_column(String(12), nullable=True)
     duration_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
     # Hastanın/hekimin işaretlediği önlemler
     led_to_discontinuation: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -182,6 +188,11 @@ class DiaryEntry(Base):
     ocular_watering: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     # Astım eşlik ediyorsa: öksürük/hışıltı/nefes darlığı (0–3), gece uyanma
     asthma_symptoms: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    # Astım: günlük kurtarıcı (SABA/ICS-formoterol) puf/inhalasyon sayısı
+    reliever_puffs: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    # Atopik dermatit: son 24 saatte en şiddetli kaşıntı ve uyku kaybı (0–10 NRS)
+    itch_nrs: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    sleep_loss_nrs: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     night_awakening: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     # Kullanılan semptomatik ilaç kodları: oral_ah, nasal_ah, eye_ah, incs, ocs, saba, ics…
@@ -292,3 +303,35 @@ class ReminderLog(Base):
     due_on: Mapped[date] = mapped_column(Date, nullable=False)
     attempt: Mapped[int] = mapped_column(SmallInteger, default=1, nullable=False)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ReactionPhoto(Base):
+    """Reaksiyon fotoğrafı (enjeksiyon yeri / cilt). Dosya diskte, kayıt burada."""
+
+    __tablename__ = "reaction_photos"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = _user_fk()
+    reaction_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ait_reactions.id", ondelete="CASCADE"), index=True
+    )
+    path: Mapped[str] = mapped_column(String(300), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ClinicalMeasurement(Base):
+    """Solunum fonksiyonu ve biyobelirteçler (FEV1, FeNO, PEF…) — hasta ya da hekim girer."""
+
+    __tablename__ = "clinical_measurements"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = _user_fk()
+    measured_on: Mapped[date] = mapped_column(Date, nullable=False)
+    # fev1_l | fev1_pct | fvc_l | fev1_fvc | pef | feno | blood_eos | total_ige
+    kind: Mapped[str] = mapped_column(String(15), nullable=False)
+    value: Mapped[float] = mapped_column(Float, nullable=False)
+    source: Mapped[str] = mapped_column(String(10), default="patient", nullable=False)  # patient | clinic
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

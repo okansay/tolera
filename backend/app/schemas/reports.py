@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.common import NormEmail
 
-SECTIONS = ("courses", "adherence", "diary", "reactions", "questionnaires", "stings", "medications")
+SECTIONS = ("summary", "timeline", "courses", "adherence", "diary", "reactions", "questionnaires", "stings", "medications")
 
 
 class SendReportRequest(BaseModel):

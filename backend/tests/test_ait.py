@@ -232,3 +232,120 @@ async def test_questionnaire_push_reminders(authed_client: AsyncClient, monkeypa
         "instrument": "aai_readiness", "answers": {"carry": 1, "two": 1, "expiry": 1, "practice": 1, "plan": 1}})
     assert r.status_code == 201
     assert (await rem._questionnaire_reminders(today + timedelta(days=10)))["notified"] == 0
+
+
+@pytest.mark.asyncio
+async def test_clinical_profile_and_course_summary(authed_client: AsyncClient) -> None:
+    from datetime import datetime, timedelta, timezone
+    c = authed_client
+    r = await c.put("/api/v1/clinical/", json={"diagnoses": ["asthma", "allergic_rhinitis", "asthma"],
+                                               "weight_kg": 70, "height_cm": 175})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["diagnoses"] == ["allergic_rhinitis", "asthma"] and j["bmi"] == 22.9 and j["anthropometry_date"]
+    # Astım tanısı → astım ölçekleri takvime girer (tedavide işaret olmasa da)
+    start = date.today() - timedelta(days=60)
+    slit = (await c.post("/api/v1/courses/", json={
+        "allergen_group": "aero", "allergens": ["grass_pollen"], "route": "slit_tablet",
+        "start_date": str(start), "first_dose_date": str(start), "maintenance_dose": "1 tablet",
+        "phase": "initiation"})).json()
+    assert slit["phase"] == "initiation" and slit["first_dose_date"] == str(start)
+    sch = {x["code"] for x in (await c.get("/api/v1/questionnaires/schedule")).json()}
+    assert "gina_control" in sch
+    now = datetime.now(timezone.utc)
+    for i in range(3):
+        await c.post("/api/v1/doses/", json={"course_id": slit["id"], "taken_at": (now - timedelta(days=i)).isoformat()})
+    r = await c.post("/api/v1/doses/", json={"course_id": slit["id"], "status": "missed",
+                                             "skip_reason": "forgot", "scheduled_at": (now - timedelta(days=4)).isoformat()})
+    assert r.status_code == 201, r.text
+    await c.post("/api/v1/reactions/", json={"course_id": slit["id"], "occurred_at": now.isoformat(),
+                                             "symptoms": ["oral_itch", "nausea_local"]})
+    await c.post("/api/v1/questionnaires/responses",
+                 json={"instrument": "gina_control", "answers": {"day": 1, "night": 0, "reliever": 0, "activity": 0}})
+    scit = (await c.post("/api/v1/courses/", json={
+        "allergen_group": "aero", "allergens": ["d_pteronyssinus"], "route": "scit", "phase": "maintenance",
+        "start_date": str(start), "maintenance_interval_days": 28})).json()
+    for days, site in ((70, "left_arm"), (42, "right_arm"), (0, "left_arm")):
+        await c.post("/api/v1/doses/", json={"course_id": scit["id"], "site": site,
+                                             "taken_at": (now - timedelta(days=days)).isoformat()})
+    cs = {x["route"]: x for x in (await c.get("/api/v1/courses/")).json()}
+    s, i = cs["slit_tablet"], cs["scit"]
+    assert s["doses_taken_30d"] == 3 and s["doses_missed_30d"] == 1 and s["skip_reasons_30d"] == {"forgot": 1}
+    assert s["reaction_counts"]["oral_local"] == 1 and s["reaction_counts"]["gi_local"] == 1
+    assert s["usual_time"] and s["adherence_30d"] is not None and s["last_reaction"]["category"] == "local_slit"
+    assert s["asthma_control"]["interpretation"] == "Kısmen kontrollü"
+    assert i["last_site"] == "left_arm" and i["suggested_site"] == "right_arm"
+    assert i["on_time_pct"] == 50.0 and i["late_injections_12m"] == 1   # 28 gün ✓, 42 gün geç
+    assert i["next_dose_due"] is not None
+
+
+@pytest.mark.asyncio
+async def test_slit_adherence_ad_instruments_photos_measurements(authed_client: AsyncClient, tmp_path, monkeypatch) -> None:
+    from app.config import settings
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    c = authed_client
+    slit = (await c.post("/api/v1/courses/", json={"allergen_group": "aero", "allergens": ["cat"],
+                                                   "route": "slit_drops", "start_date": str(date.today())})).json()
+    cat = {i["code"] for i in (await c.get("/api/v1/questionnaires/catalog")).json()}
+    assert "slit_adherence" in cat and "poem" not in cat
+    await c.put("/api/v1/clinical/", json={"diagnoses": ["atopic_dermatitis"]})
+    cat = {i["code"] for i in (await c.get("/api/v1/questionnaires/catalog")).json()}
+    assert {"poem", "adct", "dlqi"} <= cat and "cdlqi" not in cat
+    det = (await c.get("/api/v1/questionnaires/catalog/slit_adherence")).json()
+    assert det["items"][1]["options"][0]["value"] == "forgot"
+    r = await c.post("/api/v1/questionnaires/responses", json={
+        "instrument": "slit_adherence", "course_id": slit["id"],
+        "answers": {"missed": 2, "reasons": ["forgot", "child_refused", "bogus"]}})
+    assert r.status_code == 201, r.text
+    sc_ = r.json()["scores"]
+    assert sc_["total"] == 71.4 and sc_["reasons"] == ["forgot", "child_refused"] and "hekiminle" in sc_["interpretation"]
+    course = (await c.get("/api/v1/courses/")).json()[0]
+    assert course["self_reported_adherence_4w"] == 71.4 and course["self_reported_reasons"]["forgot"] == 1
+    # Lokal reaksiyon boyut sınıfı + fotoğraf
+    rx = (await c.post("/api/v1/reactions/", json={
+        "course_id": slit["id"], "occurred_at": "2026-11-30T10:00:00+03:00", "local_size_class": "gt_10",
+        "symptoms": ["injection_redness", "injection_swelling"], "onset_minutes": 30, "duration_hours": 30})).json()
+    assert rx["category"] == "large_local" and rx["local_size_class"] == "gt_10"
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+    r = await c.post(f"/api/v1/reactions/{rx['id']}/photos", files={"file": ("a.png", png, "image/png")})
+    assert r.status_code == 201, r.text
+    pid = r.json()["id"]
+    r = await c.post(f"/api/v1/reactions/{rx['id']}/photos", files={"file": ("a.txt", b"x", "text/plain")})
+    assert r.status_code == 415
+    assert (await c.get(f"/api/v1/reactions/photos/{pid}")).content == png
+    assert len((await c.get(f"/api/v1/reactions/{rx['id']}/photos")).json()) == 1
+    assert (await c.delete(f"/api/v1/reactions/photos/{pid}")).status_code == 204
+    # Ölçümler
+    r = await c.post("/api/v1/measurements/", json={"measured_on": str(date.today()), "kind": "feno", "value": 32})
+    assert r.status_code == 201 and r.json()["source"] == "patient"
+    assert len((await c.get("/api/v1/measurements/?kind=feno")).json()) == 1
+    # Günlükte yeni alanlar
+    r = await c.put("/api/v1/diary/", json={"entry_date": str(date.today()), "reliever_puffs": 4, "itch_nrs": 6, "sleep_loss_nrs": 3})
+    assert r.status_code in (200, 201), r.text
+    ref = (await c.get("/api/v1/reference/")).json()
+    assert ref["skip_reasons"][0]["code"] == "forgot" and ref["measurement_kinds"]
+
+
+@pytest.mark.asyncio
+async def test_timeline_and_full_pdf(authed_client: AsyncClient) -> None:
+    from datetime import datetime, timedelta, timezone
+    c = authed_client
+    await c.put("/api/v1/clinical/", json={"diagnoses": ["asthma"], "weight_kg": 30, "height_cm": 130})
+    co = (await c.post("/api/v1/courses/", json={"allergen_group": "aero", "allergens": ["cat"], "route": "scit",
+                                                 "phase": "maintenance", "maintenance_interval_days": 28,
+                                                 "start_date": str(date.today() - timedelta(days=90))})).json()
+    now = datetime.now(timezone.utc)
+    await c.post("/api/v1/doses/", json={"course_id": co["id"], "taken_at": now.isoformat(), "site": "left_arm"})
+    await c.put("/api/v1/diary/", json={"entry_date": str(date.today()), "nasal_obstruction": 2, "rhinorrhea": 1,
+                                        "sneezing": 1, "nasal_itching": 0, "ocular_itching": 0, "ocular_watering": 0,
+                                        "meds_used": ["incs"], "reliever_puffs": 2})
+    await c.post("/api/v1/measurements/", json={"measured_on": str(date.today()), "kind": "fev1_pct", "value": 88})
+    await c.post("/api/v1/questionnaires/responses",
+                 json={"instrument": "gina_control", "answers": {"day": 0, "night": 0, "reliever": 0, "activity": 0}})
+    tl = (await c.get("/api/v1/reports/timeline?months=3")).json()
+    cur = tl["monthly"][-1]
+    assert len(tl["months"]) == 3 and cur["doses"] == 1 and cur["tnss"] == 4 and cur["reliever_puffs"] == 2
+    assert cur["fev1_pct"] == 88 and cur["asthma_control"]["instrument"] == "gina_control"
+    r = await c.get("/api/v1/reports/preview", params={"date_from": str(date.today() - timedelta(days=60)),
+                                                        "date_to": str(date.today())})
+    assert r.status_code == 200 and r.content[:4] == b"%PDF", r.text[:300]

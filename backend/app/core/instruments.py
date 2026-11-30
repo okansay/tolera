@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from statistics import mean
 from typing import Any
 
+from app.core.labels import SKIP_REASONS
+
 
 @dataclass(frozen=True)
 class Instrument:
@@ -49,7 +51,9 @@ class Instrument:
     # sonra kaç günde bir tekrarlanır.
     first_offset_days: int = 0
     interval_days: int = 90
-    condition: str | None = None               # "asthma" → yalnızca astımı olanlarda
+    # Koşul: "asthma" | "atopic_dermatitis" | "allergic_conjunctivitis" (tanı listesinde
+    # ya da tedavide işaretli olmalı) | "slit" (dil altı tedavisi olmalı)
+    condition: str | None = None
     domain: str = "qol"                        # control | qol | asthma | venom | psych | satisfaction | generic
     eaaci_source: str = ""
     turkish_validation: str | None = None
@@ -335,6 +339,76 @@ CATALOG: dict[str, Instrument] = {
         turkish_validation="Reilly Associates resmi Türkçe çevirisi",
         required_ids=("q1", "q2", "q3", "q4", "q5", "q6"),
     ),
+    # ── Atopik dermatit (tanı listesinde AD varsa) ────────────────────
+    # AİT kılavuzlarında AD birincil endikasyon değildir; AD'si olan hastada hastalık seyrini
+    # izlemek için HOME (Harmonising Outcome Measures for Eczema) çekirdek ölçekleri kullanılır.
+    "poem": Instrument(
+        code="poem", name="Hasta Odaklı Egzama Ölçeği", short_name="POEM", version="POEM",
+        allergen_groups=("aero", "venom"), age_min=0, age_max=120, respondent="self", n_items=7,
+        scale_min=0, scale_max=4, recall="son 1 hafta", scoring="sum", higher_is_better=False,
+        license="free", license_holder="University of Nottingham (ücretsiz)",
+        reference="Charman CR ve ark. Arch Dermatol 2004;140:1513-9; HOME çekirdek belirti ölçeği",
+        interval_days=28, condition="atopic_dermatitis", domain="control",
+        eaaci_source="HOME konsensüsü (AD belirtileri)",
+        cutoffs={"bands": [(2, "Temiz/neredeyse temiz"), (7, "Hafif"), (16, "Orta"), (24, "Ağır"), (28, "Çok ağır")], "mcid": 3.4},
+    ),
+    "po_scorad": Instrument(
+        code="po_scorad", name="Hasta Odaklı SCORAD", short_name="PO-SCORAD", version="PO-SCORAD",
+        allergen_groups=("aero", "venom"), age_min=0, age_max=120, respondent="self", n_items=10,
+        scale_min=0, scale_max=10, recall="son 3 gün", scoring="sum", higher_is_better=False,
+        license="permission_required", license_holder="Stalder JF ve ark. (PO-SCORAD grubu)",
+        reference="Stalder JF ve ark. Allergy 2011;66:1114-21",
+        interval_days=28, condition="atopic_dermatitis", domain="control",
+        eaaci_source="EAACI/ETFAD AD önerileri",
+    ),
+    "adct": Instrument(
+        code="adct", name="Atopik Dermatit Kontrol Aracı", short_name="ADCT", version="ADCT",
+        allergen_groups=("aero", "venom"), age_min=12, age_max=120, respondent="self", n_items=6,
+        scale_min=0, scale_max=4, recall="son 1 hafta", scoring="sum", higher_is_better=False,
+        license="permission_required", license_holder="Sanofi / Regeneron (Mapi aracılığıyla)",
+        reference="Pariser DM ve ark. Curr Med Res Opin 2020;36:367-76",
+        interval_days=28, condition="atopic_dermatitis", domain="control",
+        eaaci_source="HOME (uzun dönem kontrol)",
+        cutoffs={"uncontrolled_ge": 7, "mcid": 5},
+    ),
+    "dlqi": Instrument(
+        code="dlqi", name="Dermatoloji Yaşam Kalitesi İndeksi", short_name="DLQI", version="DLQI",
+        allergen_groups=("aero", "venom"), age_min=17, age_max=120, respondent="self", n_items=10,
+        scale_min=0, scale_max=3, recall="son 1 hafta", scoring="sum", higher_is_better=False,
+        license="permission_required", license_holder="Cardiff University (Finlay AY)",
+        reference="Finlay AY, Khan GK. Clin Exp Dermatol 1994;19:210-6",
+        interval_days=90, condition="atopic_dermatitis", domain="qol", eaaci_source="HOME (yaşam kalitesi)",
+        turkish_validation="Öztürkcan S ve ark. Int J Dermatol 2006;45:1300-7",
+        cutoffs={"bands": [(1, "Etkisi yok"), (5, "Hafif etki"), (10, "Orta etki"), (20, "Çok büyük etki"), (30, "Aşırı büyük etki")], "mcid": 4},
+    ),
+    "cdlqi": Instrument(
+        code="cdlqi", name="Çocuk Dermatoloji Yaşam Kalitesi İndeksi", short_name="CDLQI", version="CDLQI",
+        allergen_groups=("aero", "venom"), age_min=4, age_max=16, respondent="child_with_caregiver",
+        n_items=10, scale_min=0, scale_max=3, recall="son 1 hafta", scoring="sum", higher_is_better=False,
+        license="permission_required", license_holder="Cardiff University",
+        reference="Lewis-Jones MS, Finlay AY. Br J Dermatol 1995;132:942-9",
+        interval_days=90, condition="atopic_dermatitis", domain="qol", eaaci_source="HOME (yaşam kalitesi)",
+        cutoffs={"bands": [(1, "Etkisi yok"), (6, "Hafif etki"), (12, "Orta etki"), (18, "Çok büyük etki"), (30, "Aşırı büyük etki")]},
+    ),
+    "idqol": Instrument(
+        code="idqol", name="Bebek Dermatit Yaşam Kalitesi İndeksi", short_name="IDQOL", version="IDQOL",
+        allergen_groups=("aero", "venom"), age_min=0, age_max=3, respondent="caregiver", n_items=10,
+        scale_min=0, scale_max=3, recall="son 1 hafta", scoring="sum", higher_is_better=False,
+        license="permission_required", license_holder="Cardiff University",
+        reference="Lewis-Jones MS ve ark. Br J Dermatol 2001;144:104-10",
+        interval_days=90, condition="atopic_dermatitis", domain="qol", eaaci_source="HOME (yaşam kalitesi)",
+    ),
+    # ── SLIT ev uyumu (haftalık öz bildirim) ─────────────────────────
+    "slit_adherence": Instrument(
+        code="slit_adherence", name="SLIT ilaç uyumu (son 7 gün)", short_name="SLIT uyumu",
+        version="1", allergen_groups=("aero",), age_min=0, age_max=120, respondent="self",
+        n_items=2, scale_min=0, scale_max=4, recall="son 7 gün", scoring="adherence",
+        higher_is_better=True, license="free", license_holder="Tolera",
+        reference="Öz bildirimli kaçırılan doz sayısı; SLIT'te uyumsuzluk sık ve tedavi başarısını etkiler (Kiel MA ve ark. JACI 2013;132:353-60)",
+        first_offset_days=7, interval_days=7, condition="slit", domain="satisfaction",
+        eaaci_source="EAACI AİT kılavuzları (uyumun izlenmesi önerisi)", builtin_text=True,
+        required_ids=("missed",),
+    ),
     # ── Tedavi memnuniyeti ve global değerlendirme (EAACI 2014, alan vii) ──
     "espia": Instrument(
         code="espia", name="İmmünoterapi Alan Hastalarda Memnuniyet Ölçeği",
@@ -380,6 +454,14 @@ BUILTIN_ITEMS: dict[str, list[dict[str, Any]]] = {
         {"id": "reliever", "text": "Son 4 haftada belirtiler için kurtarıcı (hızlı etkili) ilacı haftada 2 kereden fazla kullandın mı? (Egzersiz öncesi koruyucu kullanım hariç)", "options": YES_NO},
         {"id": "activity", "text": "Son 4 haftada astım yüzünden herhangi bir etkinliğin (oyun, spor, iş, okul) kısıtlandı mı?", "options": YES_NO},
     ],
+    "slit_adherence": [
+        {"id": "missed", "text": "Son 7 günde dil altı (SLIT) ilacından kaç doz kaçırdın?",
+         "options": [{"value": 0, "label": "0"}, {"value": 1, "label": "1"}, {"value": 2, "label": "2"},
+                     {"value": 3, "label": "3"}, {"value": 4, "label": "4 ya da daha fazla"}]},
+        {"id": "reasons", "type": "multi", "text": "Kaçırma nedenleri (birden fazla seçebilirsin)",
+         "show_if_gt": {"missed": 0},
+         "options": [{"value": k, "label": v} for k, v in SKIP_REASONS.items()]},
+    ],
     "aai_readiness": [
         {"id": "carry", "text": "Son 1 ayda evden çıkarken adrenalin otoenjektörünü (kalemini) her seferinde yanında taşıdın mı?", "options": YES_NO},
         {"id": "two", "text": "Yanında hekiminin önerdiği sayıda (genellikle 2) otoenjektör var mı?", "options": YES_NO},
@@ -404,6 +486,8 @@ class ScoringError(ValueError):
 def _ranges(inst: Instrument, items: list[dict[str, Any]] | None) -> dict[str, tuple[float, float]]:
     out: dict[str, tuple[float, float]] = {}
     for it in items or []:
+        if it.get("type") == "multi":
+            continue
         lo, hi = it.get("min"), it.get("max")
         if (lo is None or hi is None) and it.get("options"):
             vals = [float(o["value"]) for o in it["options"]]
@@ -428,8 +512,12 @@ def score(
     domains = {it["id"]: it["domain"] for it in items or [] if it.get("domain")}
 
     vals: dict[str, float] = {}
+    lists: dict[str, list[str]] = {}
     for k, v in answers.items():
         if v is None:
+            continue
+        if isinstance(v, list):
+            lists[k] = [str(x) for x in v]
             continue
         lo, hi = ranges.get(k, (float(inst.scale_min), float(inst.scale_max)))
         fv = float(v)
@@ -438,7 +526,10 @@ def score(
         vals[k] = (hi + lo - fv) if k in reverse else fv
 
     missing = [r for r in inst.required_ids if r not in vals]
-    if inst.scoring == "wpai":
+    if inst.scoring == "adherence":
+        if missing:
+            raise ScoringError("Kaçırılan doz sayısı yanıtlanmalı")
+    elif inst.scoring == "wpai":
         employed = vals.get("q1") == 1
         need = ("q1", "q2", "q3", "q4", "q5", "q6") if employed else ("q1", "q6")
         missing = [r for r in need if r not in vals]
@@ -469,6 +560,11 @@ def score(
     elif s == "caratkids":
         total = sum(vals.values())
         out.update(total=total, controlled=total <= c["uncontrolled_gt"])
+    elif s == "adherence":
+        missed = int(vals["missed"])
+        reasons = [r for r in lists.get("reasons", []) if r in SKIP_REASONS] if missed else []
+        out.update(total=round((7 - missed) / 7 * 100, 1), missed=missed, at_least=missed >= 4,
+                   reasons=reasons)
     elif s == "gina":
         n = int(sum(vals.values()))
         out.update(total=n, level=("well" if n == 0 else "partly" if n <= 2 else "uncontrolled"))
@@ -522,6 +618,15 @@ def interpret(code: str, sc: dict[str, Any]) -> str | None:
     c, t = inst.cutoffs, sc.get("total")
     if inst.scoring == "carat":
         return "Kontrol altında" if sc["controlled"] else "Kontrol altında değil"
+    if inst.scoring == "adherence":
+        pct = f"%{sc['total']:.0f}" + (" veya altı" if sc.get("at_least") else "")
+        return f"Uyum {pct}" + (" — iyi" if sc["missed"] == 0 else " — hekiminle konuş" if sc["missed"] >= 2 else "")
+    if "bands" in c and t is not None:
+        for hi, lab in c["bands"]:
+            if t <= hi:
+                return lab
+    if code == "adct" and t is not None:
+        return "Kontrol altında değil" if t >= c["uncontrolled_ge"] else "Kontrol altında"
     if inst.scoring == "caratkids":
         return "Kontrol altında" if sc["controlled"] else "Kontrol altında değil"
     if inst.scoring == "gina":

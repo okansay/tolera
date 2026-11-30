@@ -83,4 +83,6 @@ async def delete_child(
     child = result.scalar_one_or_none()
     if not child:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Çocuk profili bulunamadı")
+    from app.services.uploads import purge_user_uploads
+    purge_user_uploads(child.id)
     await db.delete(child)

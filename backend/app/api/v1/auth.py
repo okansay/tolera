@@ -302,6 +302,9 @@ async def delete_account_immediate(
     from sqlalchemy import delete as sa_delete
 
     uid = user.id
+    from app.services.uploads import purge_user_uploads
+    child_ids = (await db.execute(select(User.id).where(User.parent_id == uid))).scalars().all()
+    purge_user_uploads(uid, *child_ids)
     await db.execute(sa_delete(User).where(User.parent_id == uid))
     await db.execute(sa_delete(User).where(User.id == uid))
     await db.flush()

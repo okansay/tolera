@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 30
 
     fcm_server_key: str = ""
+    upload_dir: str = "uploads"   # üretimde /app/uploads (docker birimi)
     resend_api_key: str = ""
     resend_from_email: str = "noreply@turkpediatri.com"
     iqair_api_key: str = ""

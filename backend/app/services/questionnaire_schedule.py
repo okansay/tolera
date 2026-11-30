@@ -50,8 +50,9 @@ async def schedule_for(
     }
     if available is None:
         available = await available_codes(db)
+    dx = set((prof.diagnoses or []) if prof else [])
     infos = [
-        CourseInfo(c.allergen_group, c.start_date, bool(c.has_asthma), bool(c.has_autoinjector))
+        CourseInfo(c.allergen_group, c.start_date, bool(c.has_asthma), bool(c.has_autoinjector), c.route)
         for c in courses
     ]
-    return build(infos, age_years(prof.birth_date if prof else None, today), last, available, today)
+    return build(infos, age_years(prof.birth_date if prof else None, today), last, available, today, dx)

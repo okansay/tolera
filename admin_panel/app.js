@@ -1,4 +1,4 @@
-/* NefesAl yönetim paneli — bağımlılıksız tek sayfa uygulaması.
+/* Tolera hekim/araştırma paneli — bağımlılıksız tek sayfa uygulaması.
  * API: /api/v1/admin/*. Oturum anahtarı sessionStorage'da (sekme kapanınca silinir).
  */
 "use strict";
@@ -16,7 +16,7 @@ const today = () => new Date();
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
 
 const S = {
-  token: sessionStorage.getItem("nfs_tok"),
+  token: sessionStorage.getItem("tlr_tok"),
   me: null,
   from: iso(daysAgo(29)),
   to: iso(today()),
@@ -69,7 +69,7 @@ async function download(path, fallbackName) {
 
 function logout(msg) {
   S.token = null; S.me = null;
-  sessionStorage.removeItem("nfs_tok");
+  sessionStorage.removeItem("tlr_tok");
   if (location.hash === "#/login") route(); else location.hash = "#/login";
   if (msg) setTimeout(() => toast(msg), 50);
 }
@@ -84,18 +84,18 @@ function qs(o) {
 // ── Kabuk ───────────────────────────────────────────────────────────────
 const NAV = [
   ["#/", "Özet"], ["#/patients", "Hastalar"], ["#/studies", "Çalışmalar ve takip no"],
-  ["#/reports", "Raporlar (web + Excel)"], ["#/admins", "Panel kullanıcıları"], ["#/audit", "Denetim kaydı"],
+  ["#/reports", "Raporlar (Excel)"], ["#/instruments", "Ölçek metinleri"], ["#/admins", "Panel kullanıcıları"], ["#/audit", "Denetim kaydı"],
 ];
 
 function shell(inner) {
   const h = location.hash || "#/";
   const cur = NAV.find(([href]) => (href === "#/" ? h === "#/" || h === "" : h.startsWith(href)));
   return `<div class="topbar noprint"><button class="menu ghost" id="menu" aria-label="Menü">☰</button>
-    <span class="brand"><span><b>Nefes</b><i>Al</i></span><span class="tag">Panel</span></span>
+    <span class="brand"><span><b>Tole</b><i>ra</i></span><span class="tag">Panel</span></span>
     <span class="cur">${cur ? cur[1] : ""}</span></div>
     <div class="scrim" id="scrim"></div>
     <div class="shell"><aside class="side" id="side">
-    <div class="brand"><span><b>Nefes</b><i>Al</i></span><span class="tag">Panel</span></div>
+    <div class="brand"><span><b>Tole</b><i>ra</i></span><span class="tag">Panel</span></div>
     <nav class="nav">${NAV.map(([href, t]) => {
       const on = href === "#/" ? h === "#/" || h === "" : h.startsWith(href);
       return `<a href="${href}" class="${on ? "on" : ""}">${t}</a>`;
@@ -144,7 +144,7 @@ async function loadStudies() {
 
 // ── Giriş ───────────────────────────────────────────────────────────────
 function viewLogin() {
-  $app.innerHTML = `<div class="login"><div class="brand" style="justify-content:center"><span><b>Nefes</b><i>Al</i></span><span class="tag">Panel</span></div>
+  $app.innerHTML = `<div class="login"><div class="brand" style="justify-content:center"><span><b>Tole</b><i>ra</i></span><span class="tag">Panel</span></div>
   <div class="card" id="lc">
     <h2>Giriş</h2>
     <input id="em" type="email" placeholder="E-posta" autocomplete="username">
@@ -167,7 +167,7 @@ function viewLogin() {
 
 function loggedIn(token, admin) {
   S.token = token; S.me = admin;
-  sessionStorage.setItem("nfs_tok", token);
+  sessionStorage.setItem("tlr_tok", token);
   const target = admin.must_change_password ? "#/password" : "#/";
   // Adres değişirse hashchange zaten route() çağırır; ikinci çağrı sayfayı
   // iki kez çizip yarışa (null öğeye yazma) yol açıyordu.
@@ -276,7 +276,6 @@ function chartBars(id, rows, { color = "#0090A0", unit = "", max = null }) {
     ${bars}<text x="${L}" y="${H - 5}">${fmtD(rows[0].date)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">${fmtD(rows[rows.length - 1].date)}</text></svg>`;
 }
 
-const levelPill = (l) => (!l ? "—" : `<span class="pill ${l === "Kontrol altında" ? "good" : l === "Kısmen kontrol" ? "warn" : "bad"}">${esc(l)}</span>`);
 
 // ── Özet ────────────────────────────────────────────────────────────────
 async function viewHome() {
@@ -288,24 +287,20 @@ async function viewHome() {
   try {
     const s = await api(`/reports/summary${qs({ study_id: S.studyId, from: S.from, to: S.to })}`);
     const card = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-    const lv = s.act_levels || {};
     document.getElementById("body").outerHTML = `<div class="grid">
-      ${card(s.patients, "Hasta")}
-      ${card(s.enrolled, "Çalışmada (aktif katılımcı)")}
-      ${card(s.withdrawn, "Çalışmadan ayrılan")}
-      ${card(s.active_7d, "Son 7 günde etkin")}
-      ${card(num(s.mean_last_act), "Ortalama son ACT/C-ACT")}
-      ${card(num(s.controlled_pct, "—", "%"), "Kontrol altında (son skor)")}
-      ${card(num(s.mean_adherence_planned, "—", "%"), "İlaç uyumu (planlanan doza göre)")}
-      ${card(num(s.reliever_per_week), "Kurtarıcı kullanım / hafta (ort.)")}
-      ${card(num(s.mean_symptom_days), "Semptomlu gün (ort.)")}
-      ${card(num(s.mean_exercise_adherence, "—", "%"), "Egzersiz uyumu (ort.)")}
-      ${card(s.pef_records, "PEF ölçümü")}
+      ${card(s.patients, "Kayıtlı profil")}
+      ${card(s.with_active_course, "Aktif immünoterapi")}
+      ${card(s.venom, "Venom immünoterapisi")}
+      ${card(num(s.mean_slit_adherence, "—", "%"), "SLIT doz uyumu (ort.)")}
+      ${card(num(s.mean_csms), "Ortalama CSMS (0–6)")}
+      ${card(s.diary_users, "Günlük tutan hasta")}
+      ${card(s.reactions, "Yan etki kaydı")}
+      ${card(s.systemic_reactions, "Sistemik reaksiyon")}
+      ${card(s.unconfirmed_systemic, "Onay bekleyen sistemik")}
+      ${card(s.stings, "Arı sokması")}
     </div>
-    <div class="card" style="margin-top:14px"><h2>Son skora göre astım kontrolü</h2>
-      <div class="row">${["Kontrol altında", "Kısmen kontrol", "Kontrol dışı"].map((k) => `${levelPill(k)} <b>${lv[k] ?? 0}</b>`).join(" &nbsp; ")}
-      <span class="muted small">(${s.with_act} hastanın skoru var)</span></div></div>
-    <p class="small muted">Uyum (planlanan): alınan doz / planlanan düzenli doz; işaretlenmeyen doz alınmadı sayılır. Ayrıntılı rapor ve Excel için <a href="#/reports">Raporlar</a>.</p>`;
+    ${s.unconfirmed_systemic ? `<div class="card" style="margin-top:14px;border-color:#E07A6F"><b>${s.unconfirmed_systemic}</b> sistemik reaksiyon hekim onayı bekliyor. <a href="#/patients">Hastalar</a> listesinde "Onay bekleyen" sütununa göre sıralayın.</div>` : ""}
+    <p class="small muted">CSMS: EAACI birleşik semptom–ilaç skoru. SLIT uyumu: dönemdeki doz günü / takvim günü. Reaksiyon dereceleri WAO 2013 (SLIT lokal) ve WAO 2024 (sistemik) ölçütlerine göre önerilir; hasta ayrıntısından onaylanır.</p>`;
   } catch (e) { setText("body", e.message); }
 }
 
@@ -313,32 +308,32 @@ async function viewHome() {
 let sortKey = "last_name", sortDir = 1;
 async function viewPatients() {
   await loadStudies();
-  const q = sessionStorage.getItem("nfs_q") || "";
-  const scope = sessionStorage.getItem("nfs_scope") || "all";
+  const q = sessionStorage.getItem("tlr_q") || "";
+  const scope = sessionStorage.getItem("tlr_scope") || "all";
   $app.innerHTML = shell(`<div class="head"><div><h1>Hastalar</h1><div class="muted small">Satıra tıklayınca hasta ayrıntısı açılır</div></div>
-      <button id="xl" class="ghost">Listeyi Excel'e indir</button></div>
+      <button id="xl" class="ghost">Excel'e indir</button></div>
     ${periodFilters(`<label class="f">Ara<input id="q" placeholder="Ad, e-posta ya da takip no" value="${esc(q)}"></label>
       <label class="f">Kapsam<select id="scope"><option value="all">Hepsi</option><option value="study">Çalışmadakiler</option><option value="none">Çalışmada olmayanlar</option></select></label>`)}
     <div class="card" style="padding:0"><div class="tw" id="tbl"><div class="muted" style="padding:16px">Yükleniyor…</div></div></div>`);
   bindShell();
   document.getElementById("scope").value = scope;
   const reload = () => {
-    sessionStorage.setItem("nfs_q", document.getElementById("q").value);
-    sessionStorage.setItem("nfs_scope", document.getElementById("scope").value);
+    sessionStorage.setItem("tlr_q", document.getElementById("q").value);
+    sessionStorage.setItem("tlr_scope", document.getElementById("scope").value);
     viewPatients();
   };
   bindFilters(reload);
   document.getElementById("q").onkeydown = (e) => { if (e.key === "Enter") reload(); };
   document.getElementById("xl").onclick = () =>
-    download(`/reports/export.xlsx${qs({ study_id: S.studyId, scope, from: S.from, to: S.to, sheets: "ozet,hastalar" })}`, "hastalar.xlsx");
+    download(`/export.xlsx${qs({ study_id: S.studyId, scope, from: S.from, to: S.to })}`, "tolera.xlsx");
   try {
     const r = await api(`/patients${qs({ study_id: S.studyId, q, scope, from: S.from, to: S.to })}`);
     const rows = r.patients;
     const cols = [
-      ["study_code", "Takip no"], ["last_name", "Ad soyad"], ["age", "Yaş", 1], ["city", "İl"],
-      ["last_act", "Son skor", 1], ["last_act_level", "Kontrol"], ["adherence_planned", "Uyum %", 1],
-      ["reliever_events", "Kurtarıcı", 1], ["symptom_days", "Semptom gün", 1], ["pef_count", "PEF", 1],
-      ["exercise_adherence", "Egzersiz %", 1], ["last_activity", "Son etkinlik"],
+      ["study_code", "Takip no"], ["last_name", "Ad soyad"], ["age", "Yaş", 1], ["courses", "Tedavi"],
+      ["slit_adherence", "SLIT uyum %", 1], ["scit_doses", "SCIT doz", 1], ["diary_days", "Günlük gün", 1],
+      ["mean_csms", "Ort. CSMS", 1], ["systemic_reactions", "Sistemik", 1], ["unconfirmed_systemic", "Onay bekleyen", 1],
+      ["max_wao", "En yüksek WAO", 1], ["stings", "Sokma", 1], ["last_activity", "Son etkinlik"],
     ];
     const draw = () => {
       rows.sort((a, b) => {
@@ -354,12 +349,12 @@ async function viewPatients() {
         <tbody>${rows.map((p) => `<tr class="click" data-id="${p.user_id}">
           <td>${p.study_code ? `<span class="pill ${p.study_status === "Ayrıldı" ? "" : "brand"}">${esc(p.study_code)}</span>` : `<span class="muted">—</span>`}</td>
           <td><b>${esc(p.first_name)} ${esc(p.last_name)}</b><div class="small muted">${esc(p.email)}</div></td>
-          <td class="num">${num(p.age)}</td><td>${esc(p.city || "—")}</td>
-          <td class="num">${p.last_act !== null ? `${p.last_act} <span class="small muted">${esc(p.last_act_tool || "")}</span>` : "—"}</td>
-          <td>${levelPill(p.last_act_level)}</td>
-          <td class="num">${num(p.adherence_planned)}</td><td class="num">${p.reliever_events}</td>
-          <td class="num">${p.symptom_days}</td><td class="num">${p.pef_count}</td>
-          <td class="num">${num(p.exercise_adherence)}</td><td>${fmtD(p.last_activity)}</td></tr>`).join("")}</tbody></table>
+          <td class="num">${num(p.age)}</td><td class="small">${esc(p.courses || "—")}</td>
+          <td class="num">${num(p.slit_adherence)}</td><td class="num">${p.scit_doses}</td>
+          <td class="num">${p.diary_days}</td><td class="num">${num(p.mean_csms)}</td>
+          <td class="num">${p.systemic_reactions ? `<span class="pill bad">${p.systemic_reactions}</span>` : 0}</td>
+          <td class="num">${p.unconfirmed_systemic ? `<span class="pill warn">${p.unconfirmed_systemic}</span>` : 0}</td>
+          <td class="num">${num(p.max_wao)}</td><td class="num">${p.stings}</td><td>${fmtD(p.last_activity)}</td></tr>`).join("")}</tbody></table>
         <div class="small muted" style="padding:8px 10px">${rows.length} hasta · ${fmtD(r.from)} – ${fmtD(r.to)}</div>`);
       document.querySelectorAll("th[data-k]").forEach((th) => (th.onclick = () => {
         if (sortKey === th.dataset.k) sortDir *= -1; else { sortKey = th.dataset.k; sortDir = 1; }
@@ -371,10 +366,13 @@ async function viewPatients() {
   } catch (e) { setHTML("tbl", `<div class="err" style="padding:16px">${esc(e.message)}</div>`); }
 }
 
+const CAT = { local_slit: "Lokal (SLIT)", local_scit: "Lokal (enjeksiyon)", large_local: "Büyük lokal", systemic: "Sistemik" };
+const INSECT = { honeybee: "Bal arısı", wasp: "Yaban arısı", hornet: "Eşek arısı", unknown: "Bilinmiyor" };
+
 async function viewPatient(id) {
   await loadStudies();
   $app.innerHTML = shell(`<div class="head"><div><a href="#/patients">← Hastalar</a><h1 id="pname">Hasta</h1><div id="psub" class="muted small"></div></div>
-    <div class="row"><button id="pdf" class="ghost">PDF rapor</button><button id="xl">Tüm verisi (Excel)</button></div></div>
+    <div class="row"><button id="pdf" class="ghost">PDF rapor</button></div></div>
     <div class="filters"><label class="f">Başlangıç<input type="date" id="f-from" value="${S.from}"></label>
     <label class="f">Bitiş<input type="date" id="f-to" value="${S.to}"></label><button id="f-go" class="ghost">Uygula</button></div>
     <div id="body" class="muted">Yükleniyor…</div>`);
@@ -383,62 +381,61 @@ async function viewPatient(id) {
     S.from = document.getElementById("f-from").value; S.to = document.getElementById("f-to").value; viewPatient(id);
   };
   document.getElementById("pdf").onclick = () => download(`/patients/${id}/report.pdf${qs({ from: S.from, to: S.to })}`, "hasta.pdf");
-  document.getElementById("xl").onclick = () => download(`/reports/export.xlsx${qs({ user_id: id, from: S.from, to: S.to })}`, "hasta.xlsx");
   try {
     const d = await api(`/patients/${id}${qs({ from: S.from, to: S.to })}`);
-    const p = d.patient;
+    const p = d.row, pr = d.profile;
     setText("pname", `${p.first_name} ${p.last_name}`);
-    setHTML("psub", `${esc(p.email)} · ${num(p.age)} yaş · ${esc(p.gender || "")} · ${esc(p.city || "")}${p.district ? " / " + esc(p.district) : ""} · ${esc(p.role)}`);
+    setHTML("psub", `${esc(p.email)} · ${num(p.age)} yaş · ${esc(p.gender || "")} · ${esc(p.city || "")} · ${esc(p.role)}${p.study_code ? ` · <span class="pill brand">${esc(p.study_code)}</span>` : ""}`);
     const stat = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-    const tool = d.act.length ? d.act[d.act.length - 1].tool : "ACT";
-    const cact = tool && tool.toUpperCase().includes("C");
-    const plan = d.action_plan?.details;
-    const g = plan?.green || {}, y = plan?.yellow || {}, rz = plan?.red || {};
     document.getElementById("body").outerHTML = `
       <div class="grid">
-        ${stat(p.study_code ? esc(p.study_code) : "—", d.study ? `${esc(d.study.name)}${d.study.withdrawn_at ? " (ayrıldı " + fmtD(d.study.withdrawn_at) + ")" : ""}` : "Takip no")}
-        ${stat(p.last_act !== null ? p.last_act : "—", `Son ${esc(p.last_act_tool || "skor")} · ${fmtD(p.last_act_at)}`)}
-        ${stat(num(p.adherence_planned, "—", "%"), `Uyum (planlanan) · ${p.doses_taken}/${p.doses_planned} doz`)}
-        ${stat(p.reliever_events, `Kurtarıcı kullanım · ${p.reliever_puffs} puf`)}
-        ${stat(p.symptom_days, `Semptomlu gün · gece ${p.nocturnal_days}`)}
-        ${stat(num(p.pef_mean), `PEF ort. · ${p.pef_count} ölçüm`)}
-        ${stat(num(p.exercise_adherence, "—", "%"), `Egzersiz · ${p.exercise_complete_days} tam gün`)}
+        ${stat(num(p.slit_adherence, "—", "%"), "SLIT doz uyumu")}
+        ${stat(p.scit_doses, "SCIT/VIT dozu (dönem)")}
+        ${stat(num(p.mean_csms), `Ort. CSMS · ${p.diary_days} gün`)}
+        ${stat(num(p.mean_vas), "Ort. VAS genel")}
+        ${stat(p.systemic_reactions, `Sistemik reaksiyon · en yüksek WAO ${num(p.max_wao)}`)}
+        ${stat(p.stings, "Arı sokması (dönem)")}
       </div>
-      <div class="two" style="margin-top:14px">
-        <div class="card"><h2>${cact ? "C-ACT" : "ACT"} skoru (tüm zamanlar)</h2>
-          ${chartLine("c-act", d.act.map((a) => ({ x: new Date(a.at), y: a.total, label: `${fmtD(a.at)} · ${a.tool}`, extra: a.level })),
-            { yMin: cact ? 0 : 5, yMax: cact ? 27 : 25, ref: 20, refLabel: "20 = kontrol altı sınırı" })}</div>
-        <div class="card"><h2>PEF (L/dk)</h2>
-          ${chartLine("c-pef", d.pef.map((x) => ({ x: new Date(x.at), y: x.value, extra: x.zone ? `Bölge: ${x.zone}` : "" })),
-            { color: "#6B5BD6", unit: " L/dk", ref: d.pef.length && d.pef[d.pef.length - 1].best ? d.pef[d.pef.length - 1].best : null, refLabel: "kişisel en iyi" })}</div>
-        <div class="card"><h2>Alınan düzenli doz / gün</h2>${chartBars("c-taken", d.daily.map((r) => ({ date: r.date, v: r.taken })), { unit: " doz" })}</div>
-        <div class="card"><h2>Kurtarıcı kullanımı (puf) / gün</h2>${chartBars("c-rel", d.daily.map((r) => ({ date: r.date, v: r.reliever })), { color: "#D4703C", unit: " puf" })}</div>
-      </div>
-      <div class="card"><h2>İlaçlar</h2><div class="tw"><table><thead><tr><th>İlaç</th><th>Kullanım</th><th>Form</th><th>Doz</th><th>Sıklık / saat</th><th class="num">Kalan</th><th>Durum</th></tr></thead><tbody>
-        ${d.medications.map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.usage || m.group)}</td><td>${esc(m.device || "—")}${m.spacer ? " · " + esc(m.spacer) : ""}</td>
-          <td>${esc(m.dose || "—")}</td><td>${esc(m.frequency || "—")} ${m.times.length ? "· " + esc(m.times.join(", ")) : ""}</td>
-          <td class="num">${m.pack_size ? `${num(m.doses_remaining)} / ${m.pack_size}` : "—"}</td><td>${m.is_active ? "Aktif" : '<span class="muted">Silindi</span>'}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">İlaç girilmemiş</td></tr>`}
+      <div class="card"><h2>Tedaviler</h2><div class="tw"><table><thead><tr><th>Grup</th><th>Alerjenler</th><th>Yol</th><th>Ürün</th><th>Protokol</th><th>Faz</th><th>Başlangıç</th><th>Plan. bitiş</th><th class="num">Uyum %</th><th>Venom</th></tr></thead><tbody>
+        ${d.courses.map((c) => `<tr><td>${c.group === "venom" ? "Venom" : "Aero"}</td><td class="small">${esc(c.allergens.join(", "))}</td><td>${esc(c.route)}</td><td>${esc(c.product || "—")}</td>
+          <td>${esc(c.protocol || "—")}</td><td>${esc(c.phase)}${c.is_active ? "" : ' <span class="muted small">(pasif)</span>'}</td><td>${fmtD(c.start)}</td><td>${fmtD(c.planned_end)}</td>
+          <td class="num">${num(c.adherence)}</td><td class="small">${c.group === "venom" ? `triptaz ${num(c.tryptase)} · index WAO ${num(c.index_grade)} · otoenj. ${c.autoinjector ? "var" : "—"}${c.autoinjector_expiry ? " (SKT " + fmtD(c.autoinjector_expiry) + ")" : ""}` : ""}</td></tr>`).join("") || `<tr><td colspan="10" class="muted">Tedavi girilmemiş</td></tr>`}
       </tbody></table></div></div>
       <div class="two">
-        <div class="card"><h2>Eylem planı</h2>${plan ? `<div class="kv">
-          <div>Kişisel en iyi PEF</div><div>${num(plan.personal_best, "—", " L/dk")}</div>
-          <div>MART</div><div>${plan.mart ? "Evet" : "Hayır"}</div>
-          <div>Koruyucu</div><div>${esc(g.preventer?.name || "—")} · sabah ${num(g.preventer_morning)} / akşam ${num(g.preventer_evening)}</div>
-          <div>Kurtarıcı</div><div>${esc(g.reliever?.name || "—")} · ${num(g.reliever_puffs)} puf</div>
-          <div>Sarı bölge PEF &lt;</div><div>${num(y.pef_below ?? d.action_plan.yellow_pef)}</div>
-          <div>Kırmızı bölge PEF &lt;</div><div>${num(rz.pef_below ?? d.action_plan.red_pef)}</div>
-          <div>Hekimle dolduruldu</div><div>${plan.reviewed_with_doctor ? "Evet" : "Hayır"}</div>
-          <div>Güncelleme</div><div>${fmtDT(d.action_plan.updated_at)}</div></div>` : `<div class="muted">Eylem planı yok</div>`}</div>
-        <div class="card"><h2>Hesap ve onaylar</h2><div class="kv">
-          <div>Kayıt</div><div>${fmtDT(p.registered_at)}</div>
-          <div>KVKK / açık rıza</div><div>${fmtDT(d.profile.kvkk_accepted_at)}${d.profile.consent_version ? ` <span class="muted small">(metin ${esc(d.profile.consent_version)})</span>` : ""}</div>
-          <div>Tıbbi bilgilendirme onayı</div><div>${fmtDT(d.profile.disclaimer_accepted_at)}</div>
-          <div>Egzersiz hekim onayı</div><div>${fmtDT(d.profile.exercise_consent_at)}</div>
-          <div>Çalışmaya katılım</div><div>${d.study ? fmtDT(d.study.assigned_at) : "—"}</div>
-          <div>Astım tipi</div><div>${esc(d.profile.asthma_type || "—")} ${d.profile.diagnosis_year ? "· tanı " + d.profile.diagnosis_year : ""}</div>
-          <div>Hekim / klinik</div><div>${esc(d.profile.doctor_name || "—")} ${d.profile.doctor_clinic ? "· " + esc(d.profile.doctor_clinic) : ""}</div>
-          <div>Son etkinlik</div><div>${fmtDT(p.last_activity)}</div></div></div>
-      </div>`;
+        <div class="card"><h2>Günlük CSMS (0–6)</h2>
+          ${chartLine("c-csms", d.daily.filter((r) => r.csms !== null).map((r) => ({ x: new Date(r.date), y: r.csms, extra: `dSS ${r.dss} + dMS ${r.dms}` })), { yMin: 0, yMax: 6 })}</div>
+        <div class="card"><h2>VAS genel (0–100)</h2>
+          ${chartLine("c-vas", d.daily.filter((r) => r.vas !== null).map((r) => ({ x: new Date(r.date), y: r.vas })), { yMin: 0, yMax: 100, color: "#D4703C" })}</div>
+      </div>
+      <div class="card"><h2>Yan etkiler</h2><div class="tw"><table><thead><tr><th>Zaman</th><th>Tür</th><th>Belirtiler</th><th class="num">Başlangıç dk</th><th class="num">Çap mm</th><th>Tedavi</th><th>Derece</th><th></th></tr></thead><tbody>
+        ${d.reactions.map((x) => `<tr><td>${fmtDT(x.occurred_at)}</td><td>${CAT[x.category] || x.category}</td><td class="small" style="white-space:normal;max-width:320px">${esc(x.symptoms.join("; "))}</td>
+          <td class="num">${num(x.onset_minutes)}</td><td class="num">${num(x.local_size_mm)}</td><td class="small">${esc((x.treatments || []).join(", "))}</td>
+          <td>${x.wao_systemic_grade ? `WAO <select data-rx="${x.id}" class="g">${[1, 2, 3, 4, 5].map((g) => `<option ${g === x.wao_systemic_grade ? "selected" : ""}>${g}</option>`).join("")}</select>` : x.wao_slit_grade ? `SLIT ${x.wao_slit_grade}` : "—"}</td>
+          <td>${x.confirmed ? '<span class="pill good">Onaylı</span>' : `<button class="sm" data-ok="${x.id}">Onayla</button>`}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">Kayıt yok</td></tr>`}
+      </tbody></table></div></div>
+      <div class="two">
+        <div class="card"><h2>Ölçekler</h2><div class="tw"><table><thead><tr><th>Ölçek</th><th>Tarih</th><th class="num">Toplam</th><th>Alt skorlar</th></tr></thead><tbody>
+          ${d.questionnaires.map((q) => `<tr><td>${esc(q.name)}</td><td>${fmtD(q.at)}</td><td class="num">${num(q.scores.total)}</td><td class="small">${esc(Object.entries(q.scores).filter(([k]) => k !== "total").map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · "))}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Yanıt yok</td></tr>`}
+        </tbody></table></div></div>
+        <div class="card"><h2>Arı sokmaları</h2><div class="tw"><table><thead><tr><th>Tarih</th><th>Böcek</th><th>Reaksiyon</th><th class="num">WAO</th><th>Otoenj.</th><th>Acil</th></tr></thead><tbody>
+          ${d.stings.map((s) => `<tr><td>${fmtD(s.occurred_at)}</td><td>${INSECT[s.insect] || s.insect}</td><td>${esc(s.reaction)}</td><td class="num">${num(s.grade)}</td><td>${s.autoinjector ? "Evet" : "—"}</td><td>${s.er ? "Evet" : "—"}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Kayıt yok</td></tr>`}
+        </tbody></table></div></div>
+      </div>
+      <div class="card"><h2>Hesap ve onaylar</h2><div class="kv">
+        <div>Kayıt</div><div>${fmtDT(p.registered_at)}</div>
+        <div>KVKK / açık rıza</div><div>${fmtDT(pr.kvkk_accepted_at)}${pr.consent_version ? ` <span class="muted small">(metin ${esc(pr.consent_version)})</span>` : ""}</div>
+        <div>Hekim / klinik</div><div>${esc(pr.doctor_name || "—")} ${pr.doctor_clinic ? "· " + esc(pr.doctor_clinic) : ""}</div>
+        <div>Son etkinlik</div><div>${fmtDT(p.last_activity)}</div></div></div>`;
+    const review = async (rid, grade) => {
+      try {
+        await api(`/reactions/${rid}`, { method: "PATCH", body: JSON.stringify(grade ? { wao_systemic_grade: grade, confirmed: true } : { confirmed: true }) });
+        toast("Kaydedildi"); viewPatient(id);
+      } catch (e) { toast(e.message); }
+    };
+    document.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => {
+      const sel = document.querySelector(`select[data-rx="${b.dataset.ok}"]`);
+      review(b.dataset.ok, sel ? +sel.value : null);
+    }));
   } catch (e) { setText("body", e.message); }
 }
 
@@ -448,8 +445,8 @@ async function viewStudies() {
   $app.innerHTML = shell(`<div class="head"><div><h1>Çalışmalar ve takip numaraları</h1>
       <div class="muted small">Numaraları burada üretip hastaya verin; hasta kayıtta ya da Ayarlar → Araştırma katılımı'ndan girer.</div></div></div>
     <div class="card"><h2>Yeni çalışma</h2><div class="filters" style="margin:0">
-      <label class="f">Kısaltma (2–8 harf)<input id="sp" maxlength="8" placeholder="NFS" style="width:110px;text-transform:uppercase"></label>
-      <label class="f" style="flex:1;min-width:220px">Çalışma adı<input id="sn" placeholder="örn. Evde solunum egzersizi RKÇ"></label>
+      <label class="f">Kısaltma (2–8 harf)<input id="sp" maxlength="8" placeholder="TLR" style="width:110px;text-transform:uppercase"></label>
+      <label class="f" style="flex:1;min-width:220px">Çalışma adı<input id="sn" placeholder="örn. SLIT uyum çalışması"></label>
       <button id="sadd">Oluştur</button></div><div class="err" id="serr"></div></div>
     <div class="card" style="padding:0"><div class="tw"><table><thead><tr><th>Kısaltma</th><th>Ad</th><th class="num">Numara</th><th class="num">Katılımcı</th><th class="num">Ayrılan</th><th>Durum</th><th></th></tr></thead><tbody>
       ${S.studies.map((s) => `<tr class="click" data-id="${s.id}"><td><span class="pill brand">${esc(s.prefix)}</span></td><td><b>${esc(s.name)}</b></td>
@@ -514,131 +511,60 @@ async function viewStudy(id) {
   }));
 }
 
-// ── Raporlar ────────────────────────────────────────────────────────────
-const SHEETS = [
-  ["ozet", "Özet"], ["hastalar", "Hasta listesi + metrikler"], ["act", "ACT / C-ACT"], ["aqlq", "AQLQ"],
-  ["semptom", "Semptomlar"], ["pef", "PEF"], ["ilac", "İlaçlar"], ["ilac_kayit", "İlaç kayıtları (alındı/almadı/kurtarıcı)"],
-  ["egzersiz", "Egzersiz"], ["plan", "Eylem planı"],
-];
+// ── Raporlar ve ölçek metinleri ─────────────────────────────────────────
 async function viewReports() {
   await loadStudies();
   S.scope = S.scope || "all";
-  $app.innerHTML = shell(`<div class="head noprint"><div><h1>Raporlar</h1><div class="muted small">Web üzerinde ayrıntılı rapor ya da Excel çıktısı</div></div></div>
-    <div class="noprint">${periodFilters(`<label class="f">Kapsam<select id="scope"><option value="all">Tüm hastalar</option><option value="study">Çalışmadakiler</option><option value="none">Çalışmada olmayanlar</option></select></label>`)}</div>
-    <div class="card noprint"><h2>Web raporu</h2>
-      <p class="small muted" style="margin-top:0">Özet, tüm hastaların metrik tablosu ve her hasta için ayrı bölüm (takip no, skor gidişi, ilaçlar, eylem planı). Yazdırabilir ya da tarayıcıdan PDF olarak kaydedebilirsiniz.</p>
-      <div class="row"><button id="web">Raporu ekranda göster</button><button id="print" class="ghost" disabled>Yazdır / PDF</button></div></div>
-    <div id="webreport"></div>
-    <div class="card noprint"><h2>Excel çıktısı</h2>
-      <div>${SHEETS.map(([k, t]) => `<label class="chk"><input type="checkbox" class="sh" value="${k}" checked> ${t}</label>`).join("")}</div>
-      <div class="row" style="margin-top:8px"><button class="sm ghost" id="all">Tümü</button><button class="sm ghost" id="none">Hiçbiri</button></div>
-      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-      <label class="chk"><input type="checkbox" id="anon"> Kimliksiz (ad, soyad, e-posta çıkarılır; doğum tarihi yerine yıl — istatistik için)</label>
+  $app.innerHTML = shell(`<div class="head"><div><h1>Raporlar</h1><div class="muted small">Excel dışa aktarım (araştırma ve klinik takip)</div></div></div>
+    ${periodFilters(`<label class="f">Kapsam<select id="scope"><option value="all">Tüm hastalar</option><option value="study">Çalışmadakiler</option><option value="none">Çalışmada olmayanlar</option></select></label>`)}
+    <div class="card"><h2>Excel çıktısı</h2>
+      <p class="small muted" style="margin-top:0">Sayfalar: Hastalar (özet metrikler), Tedaviler, Dozlar, Günlük (6 belirti, dSS, dMS, CSMS, VAS), Reaksiyonlar (WAO), Ölçekler (yanıt + skor), Sokmalar.</p>
+      <label class="chk"><input type="checkbox" id="anon"> Kimliksiz (ad ve soyad çıkarılır; kimlik olarak takip no / kısa kimlik kullanılır)</label>
       <div style="margin-top:14px"><button id="dl">Excel indir</button></div>
-      <h3 style="margin-top:18px">Hazır Excel raporları</h3><div class="row">
-      <button class="ghost" data-q="ozet,hastalar">Hasta listesi ve metrikler</button>
-      <button class="ghost" data-q="ozet,act,aqlq">Skorlar (ACT/C-ACT, AQLQ)</button>
-      <button class="ghost" data-q="ozet,ilac,ilac_kayit">İlaç uyumu ve kurtarıcı kullanımı</button>
-      <button class="ghost" data-q="ozet,semptom,pef">Semptom ve PEF</button>
-      <button class="ghost" data-q="ozet,egzersiz">Egzersiz programı</button></div>
-      <p class="small muted">Dönem filtresi kayıt tablolarına uygulanır; hasta listesi her zaman tamdır. Tüm dışa aktarımlar ve rapor görüntülemeleri denetim kaydına yazılır.</p></div>`);
+      <p class="small muted">Dönem filtresi kayıt tablolarına uygulanır. Tüm dışa aktarımlar denetim kaydına yazılır.</p></div>`);
   bindShell();
   document.getElementById("scope").value = S.scope;
   bindFilters(() => { S.scope = document.getElementById("scope").value; viewReports(); });
-  const get = (sheets) => {
-    const identify = !document.getElementById("anon").checked;
-    download(`/reports/export.xlsx${qs({ study_id: S.studyId, scope: document.getElementById("scope").value, from: S.from, to: S.to, identify, sheets })}`, "rapor.xlsx");
-  };
-  document.getElementById("all").onclick = () => document.querySelectorAll(".sh").forEach((c) => (c.checked = true));
-  document.getElementById("none").onclick = () => document.querySelectorAll(".sh").forEach((c) => (c.checked = false));
-  document.getElementById("dl").onclick = () => {
-    const s = [...document.querySelectorAll(".sh:checked")].map((c) => c.value).join(",");
-    if (!s) { toast("En az bir sayfa seçin"); return; }
-    get(s);
-  };
-  document.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => get(b.dataset.q)));
-  document.getElementById("print").onclick = () => window.print();
-  document.getElementById("web").onclick = async () => {
-    S.scope = document.getElementById("scope").value;
-    S.studyId = document.getElementById("f-study").value;
-    S.from = document.getElementById("f-from").value || S.from;
-    S.to = document.getElementById("f-to").value || S.to;
-    const box = document.getElementById("webreport");
-    box.innerHTML = `<div class="card muted">Rapor hazırlanıyor…</div>`;
-    try {
-      const r = await api(`/reports/detailed${qs({ study_id: S.studyId, scope: S.scope, from: S.from, to: S.to })}`);
-      box.innerHTML = renderWebReport(r);
-      document.getElementById("print").disabled = false;
-      box.scrollIntoView({ behavior: "smooth" });
-    } catch (e) { box.innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
-  };
+  document.getElementById("dl").onclick = () => download(`/export.xlsx${qs({
+    study_id: S.studyId, scope: document.getElementById("scope").value, from: S.from, to: S.to,
+    deidentify: document.getElementById("anon").checked })}`, "tolera.xlsx");
 }
 
-function sparkAct(hist) {
-  if (!hist.length) return `<span class="muted small">Skor yok</span>`;
-  const W = 220, H = 46, P = 4;
-  const cact = (hist[hist.length - 1].tool || "").toUpperCase().includes("C");
-  const lo = cact ? 0 : 5, hi = cact ? 27 : 25;
-  const xs = hist.map((h) => +new Date(h.at));
-  let x0 = Math.min(...xs), x1 = Math.max(...xs);
-  if (x0 === x1) { x0 -= 864e5; x1 += 864e5; }
-  const X = (v) => P + ((v - x0) / (x1 - x0)) * (W - 2 * P);
-  const Y = (v) => P + (1 - (v - lo) / (hi - lo)) * (H - 2 * P);
-  const d = hist.map((h, i) => `${i ? "L" : "M"}${X(+new Date(h.at)).toFixed(1)},${Y(h.total).toFixed(1)}`).join("");
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Skor gidişi">
-    <line x1="${P}" x2="${W - P}" y1="${Y(20)}" y2="${Y(20)}" stroke="#c9ccd3" stroke-dasharray="3 3"/>
-    <path d="${d}" fill="none" stroke="#0090A0" stroke-width="2" stroke-linejoin="round"/>
-    ${hist.map((h) => `<circle cx="${X(+new Date(h.at))}" cy="${Y(h.total)}" r="3" fill="#0090A0"><title>${fmtD(h.at)} · ${h.tool} ${h.total}</title></circle>`).join("")}</svg>`;
-}
-
-function renderWebReport(r) {
-  const s = r.summary, P = r.patients;
-  const stat = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  const scopeName = S.studyId ? (S.studies.find((x) => x.id === S.studyId) || {}).name : { all: "Tüm hastalar", study: "Çalışmadaki hastalar", none: "Çalışmada olmayanlar" }[S.scope];
-  const lv = s.act_levels || {};
-  return `<div class="report">
-  <div class="card"><div class="row" style="justify-content:space-between"><div><h1 style="margin:0">NefesAl — Ayrıntılı rapor</h1>
-    <div class="muted small">${esc(scopeName || "")} · ${fmtD(s.from)} – ${fmtD(s.to)} · oluşturan ${esc(S.me?.full_name)} · ${fmtDT(new Date())}</div></div></div></div>
-  <div class="grid">${stat(s.patients, "Hasta")}${stat(s.enrolled, "Aktif katılımcı")}${stat(s.withdrawn, "Ayrılan")}${stat(s.active_7d, "Son 7 günde etkin")}
-    ${stat(num(s.mean_last_act), "Ort. son ACT/C-ACT")}${stat(num(s.controlled_pct, "—", "%"), "Kontrol altında")}
-    ${stat(num(s.mean_adherence_planned, "—", "%"), "İlaç uyumu (planlanan)")}${stat(num(s.reliever_per_week), "Kurtarıcı / hafta")}
-    ${stat(num(s.mean_symptom_days), "Semptomlu gün (ort.)")}${stat(num(s.mean_exercise_adherence, "—", "%"), "Egzersiz uyumu")}</div>
-  <div class="card" style="margin-top:14px"><h2>Astım kontrolü (son skor)</h2><div class="row">${["Kontrol altında", "Kısmen kontrol", "Kontrol dışı"].map((k) => `${levelPill(k)} <b>${lv[k] ?? 0}</b>`).join(" &nbsp; ")}<span class="muted small">(${s.with_act} hastanın skoru var)</span></div></div>
-  <div class="card" style="padding:0"><h2 style="padding:14px 16px 0">Tüm hastalar</h2><div class="tw"><table><thead><tr>
-    <th>#</th><th>Takip no</th><th>Ad soyad</th><th>Durum</th><th class="num">Yaş</th><th>Cinsiyet</th><th>İl</th><th class="num">Son skor</th><th>Kontrol</th>
-    <th class="num">Ort. skor</th><th class="num">Uyum % (plan)</th><th class="num">Uyum % (kayıt)</th><th class="num">Doz</th><th class="num">Kurtarıcı</th>
-    <th class="num">Semptom gün</th><th class="num">Gece</th><th class="num">PEF ort.</th><th class="num">PEF yeşil %</th><th class="num">Egzersiz %</th><th>Son etkinlik</th></tr></thead><tbody>
-    ${P.map((p, i) => `<tr><td class="num">${i + 1}</td><td>${p.study_code ? `<b>${esc(p.study_code)}</b>` : "—"}</td><td><a href="#/patients/${p.user_id}">${esc(p.first_name)} ${esc(p.last_name)}</a></td>
-      <td>${esc(p.study_status || "—")}</td><td class="num">${num(p.age)}</td><td>${esc(p.gender || "—")}</td><td>${esc(p.city || "—")}</td>
-      <td class="num">${num(p.last_act)}</td><td>${levelPill(p.last_act_level)}</td><td class="num">${num(p.mean_act)}</td>
-      <td class="num">${num(p.adherence_planned)}</td><td class="num">${num(p.adherence_recorded)}</td><td class="num">${p.doses_taken}/${p.doses_planned}</td>
-      <td class="num">${p.reliever_events}</td><td class="num">${p.symptom_days}</td><td class="num">${p.nocturnal_days}</td><td class="num">${num(p.pef_mean)}</td>
-      <td class="num">${num(p.pef_green_pct)}</td><td class="num">${num(p.exercise_adherence)}</td><td>${fmtD(p.last_activity)}</td></tr>`).join("") || `<tr><td colspan="20" class="muted">Hasta yok</td></tr>`}
-  </tbody></table></div></div>
-  <h2 style="margin:18px 2px 10px">Hasta bazında ayrıntı</h2>
-  ${P.map((p, i) => `<div class="card pcard">
-    <div class="row" style="justify-content:space-between;align-items:flex-start">
-      <div><div class="muted small">${i + 1} / ${P.length}</div><h2 style="margin:2px 0">${esc(p.first_name)} ${esc(p.last_name)}
-        ${p.study_code ? `<span class="pill brand" style="font-size:12px;vertical-align:2px">${esc(p.study_code)}</span>` : ""}</h2>
-        <div class="small muted">${num(p.age)} yaş · ${esc(p.gender || "")} · ${esc(p.city || "")}${p.district ? " / " + esc(p.district) : ""} · ${esc(p.study_name || "Çalışmada değil")}${p.study_status ? " (" + esc(p.study_status) + ")" : ""} · ${esc(p.email)}</div></div>
-      <div>${sparkAct(p.act_history)}<div class="small muted" style="text-align:right">Skor gidişi (kesikli: 20)</div></div></div>
-    <div class="kv kv4" style="margin-top:10px">
-      <div>Son skor</div><div>${p.last_act !== null ? `${p.last_act} ${esc(p.last_act_tool || "")} · ${fmtD(p.last_act_at)} ${levelPill(p.last_act_level)}` : "—"}</div>
-      <div>Dönem ort. skor</div><div>${num(p.mean_act)} (${p.act_count} kayıt)</div>
-      <div>İlaç uyumu (planlanan)</div><div>${num(p.adherence_planned, "—", "%")} · ${p.doses_taken}/${p.doses_planned} doz</div>
-      <div>İlaç uyumu (kaydedilen)</div><div>${num(p.adherence_recorded, "—", "%")}</div>
-      <div>Kurtarıcı kullanımı</div><div>${p.reliever_events} kez · ${p.reliever_puffs} puf</div>
-      <div>Semptomlu gün</div><div>${p.symptom_days} (gece ${p.nocturnal_days})</div>
-      <div>PEF</div><div>${p.pef_count} ölçüm · ort. ${num(p.pef_mean)} · yeşil %${num(p.pef_green_pct)}</div>
-      <div>Egzersiz</div><div>${num(p.exercise_adherence, "—", "%")} · ${p.exercise_complete_days} tam gün</div>
-    </div>
-    <h3 style="margin-top:12px">İlaçlar</h3>
-    ${p.medications.length ? `<table><tbody>${p.medications.map((m) => `<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.usage || m.group)}</td><td>${esc(m.device || "")}${m.spacer ? " · " + esc(m.spacer) : ""}</td><td>${esc(m.dose || "")}</td><td>${esc(m.frequency || "")} ${m.times.length ? "· " + esc(m.times.join(", ")) : ""}</td><td class="num">${m.pack_size ? `kalan ${num(m.doses_remaining)}/${m.pack_size}` : ""}</td></tr>`).join("")}</tbody></table>` : `<div class="muted small">İlaç girilmemiş</div>`}
-    <h3 style="margin-top:12px">Eylem planı</h3>
-    ${p.action_plan ? `<div class="small">Koruyucu: <b>${esc(p.action_plan.preventer || "—")}</b> · Kurtarıcı: <b>${esc(p.action_plan.reliever || "—")}</b>${p.action_plan.mart ? " · MART" : ""} · Kişisel en iyi PEF ${num(p.action_plan.personal_best)} · Sarı &lt; ${num(p.action_plan.yellow_pef)} · Kırmızı &lt; ${num(p.action_plan.red_pef)} · ${p.action_plan.reviewed ? "hekimle dolduruldu" : "hekim onayı işaretlenmemiş"} · ${fmtD(p.action_plan.updated_at)}</div>` : `<div class="muted small">Eylem planı yok</div>`}
-  </div>`).join("")}
-  <p class="small muted">Uyum (planlanan): alınan doz / planlanan düzenli doz; işaretlenmeyen doz alınmadı sayılır. Uyum (kaydedilen): alındı / (alındı + almadım).</p>
-  </div>`;
+async function viewInstruments() {
+  const list = await api("/instruments");
+  $app.innerHTML = shell(`<div class="head"><div><h1>Ölçekler</h1><div class="muted small">Lisanslı / geçerliliği gösterilmiş Türkçe formların yüklenmesi</div></div></div>
+    <div class="card" style="padding:0"><div class="tw"><table><thead><tr><th>Ölçek</th><th class="num">Madde</th><th>Yanıt</th><th>Lisans</th><th>Türkçe geçerlilik</th><th class="num">Yüklü</th><th>Durum</th><th></th></tr></thead><tbody>
+    ${list.map((i) => `<tr><td><b>${esc(i.short_name)}</b><div class="small muted">${esc(i.name)}</div></td><td class="num">${i.n_items}</td><td>${esc(i.scale)}</td>
+      <td class="small">${esc(i.license)}<br>${esc(i.license_holder)}</td><td class="small" style="white-space:normal;max-width:240px">${esc(i.turkish_validation || "—")}</td>
+      <td class="num">${i.builtin ? "yerleşik" : i.loaded_items}</td>
+      <td>${i.builtin || i.is_enabled ? '<span class="pill good">Etkin</span>' : '<span class="pill">Kapalı</span>'}</td>
+      <td>${i.builtin ? "" : `<button class="sm ghost" data-ed="${i.code}">Yükle / düzenle</button>`}</td></tr>`).join("")}
+    </tbody></table></div></div>
+    <div class="card" id="editor" hidden></div>`);
+  bindShell();
+  document.querySelectorAll("[data-ed]").forEach((b) => (b.onclick = () => {
+    const i = list.find((x) => x.code === b.dataset.ed);
+    const ed = document.getElementById("editor");
+    ed.hidden = false;
+    ed.innerHTML = `<h2>${esc(i.short_name)} — metin yükle</h2>
+      <p class="small muted">JSON biçimi: <code>{"title": "...", "instructions": "...", "items": [{"id":"q1","text":"...","domain":"..."}], "options": [{"value":0,"label":"..."}]}</code>.
+      ${esc(i.short_name)} için ${i.n_items} madde gerekir${i.code === "carat" ? " (kimlikler q1…q10)" : ""}. Yalnızca geliştiriciden/lisans sahibinden alınan geçerli Türkçe formu yükleyin.</p>
+      <textarea id="js" rows="14" style="width:100%;font-family:monospace;font-size:12px"></textarea>
+      <label class="chk"><input type="checkbox" id="lic"> Lisans / kullanım izni alındı</label>
+      <label class="chk"><input type="checkbox" id="en"> Hastalara aç</label>
+      <label class="f">Kaynak notu<input id="src" placeholder="örn. QOL Technologies izin e-postası, 2026-12-01" style="width:100%"></label>
+      <div class="row" style="margin-top:10px"><button id="save">Kaydet</button></div><div class="err" id="e"></div>`;
+    document.getElementById("save").onclick = async () => {
+      let body;
+      try { body = JSON.parse(document.getElementById("js").value); } catch (_) { setText("e", "JSON okunamadı"); return; }
+      body.license_confirmed = document.getElementById("lic").checked;
+      body.is_enabled = document.getElementById("en").checked;
+      body.source_note = document.getElementById("src").value || null;
+      try { await api(`/instruments/${i.code}`, { method: "PUT", body: JSON.stringify(body) }); toast("Kaydedildi"); viewInstruments(); }
+      catch (e) { setText("e", e.message); }
+    };
+    ed.scrollIntoView({ behavior: "smooth" });
+  }));
 }
 
 // ── Panel kullanıcıları ─────────────────────────────────────────────────
@@ -686,13 +612,15 @@ const ACTION = {
   study_created: "Çalışma oluşturuldu", study_updated: "Çalışma güncellendi", codes_generated: "Numara üretildi",
   code_released: "Eşleşme kaldırıldı", code_deleted: "Numara silindi", code_note: "Numara notu",
   view_patient: "Hasta görüntülendi", export: "Dışa aktarım",
+  patient_view: "Hasta görüntülendi", patient_pdf: "Hasta PDF", export_xlsx: "Excel dışa aktarım",
+  reaction_review: "Reaksiyon derecesi onayı", instrument_text: "Ölçek metni",
 };
 async function viewAudit() {
   const rows = await api("/audit?limit=500");
   $app.innerHTML = shell(`<div class="head"><div><h1>Denetim kaydı</h1><div class="muted small">Son 500 işlem — kim, ne zaman, ne yaptı</div></div></div>
     <div class="card" style="padding:0"><div class="tw"><table><thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Hedef</th><th>Ayrıntı</th><th>IP</th></tr></thead><tbody>
     ${rows.map((a) => `<tr><td>${fmtDT(a.at)}</td><td>${esc(a.admin_email || "—")}</td><td>${esc(ACTION[a.action] || a.action)}</td>
-      <td>${a.target_type === "patient" && a.target_id ? `<a href="#/patients/${esc(a.target_id)}">hasta</a>` : esc([a.target_type, a.target_id].filter(Boolean).join(" "))}</td>
+      <td>${(a.target_type === "patient" || a.target_type === "user") && a.target_id ? `<a href="#/patients/${esc(a.target_id)}">hasta</a>` : esc([a.target_type, a.target_id].filter(Boolean).join(" "))}</td>
       <td class="small muted" style="white-space:normal;max-width:360px">${esc(a.detail ? Object.entries(a.detail).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(",") : v}`).join(" · ") : "")}</td>
       <td class="small muted">${esc(a.ip || "")}</td></tr>`).join("")}
     </tbody></table></div></div>`);
@@ -718,6 +646,7 @@ async function route() {
     if ((m = h.match(/^#\/studies\/([\w-]+)$/))) return await viewStudy(m[1]);
     if (h.startsWith("#/studies")) return await viewStudies();
     if (h.startsWith("#/reports")) return await viewReports();
+    if (h.startsWith("#/instruments")) return await viewInstruments();
     if (h.startsWith("#/admins")) return await viewAdmins();
     if (h.startsWith("#/audit")) return await viewAudit();
     return await viewHome();

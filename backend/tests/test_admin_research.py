@@ -39,7 +39,6 @@ async def _login(client: AsyncClient, email: str, password: str) -> dict:
     return {"Authorization": f"Bearer {j['token']}"}
 
 
-@pytest.mark.skip(reason="AİT hasta paneli uçları yeniden yazılıyor")
 @pytest.mark.asyncio
 async def test_full_research_flow(client: AsyncClient) -> None:
     await _seed_admin("super@ornek.com", "SuperSifre123", True)
@@ -89,13 +88,20 @@ async def test_full_research_flow(client: AsyncClient) -> None:
     r = await client.post("/api/v1/study/leave", headers=h2)
     assert r.json()["enrolled"] is False and r.json()["withdrawn_at"]
 
-    # Biraz veri
-    m = (await client.post("/api/v1/medications/", headers=pat_tok, json={
-        "name": "Flixotide", "type": "controller", "usage": "regular", "dose_count": 2,
-        "frequency": "twice_daily", "times": ["08:00", "20:00"]})).json()
-    await client.post(f"/api/v1/medications/{m['id']}/mark", headers=pat_tok,
-                      json={"scheduled_time": "2026-10-14T05:00:00Z", "status": "taken"})
-    await client.post("/api/v1/scores/act", headers=pat_tok, json={"q1": 5, "q2": 5, "q3": 4, "q4": 5, "q5": 4})
+    # Biraz AİT verisi
+    c = (await client.post("/api/v1/courses/", headers=pat_tok, json={
+        "allergen_group": "aero", "allergens": ["grass_pollen"], "route": "slit_tablet",
+        "start_date": "2026-09-01"})).json()
+    await client.post("/api/v1/doses/", headers=pat_tok, json={"course_id": c["id"]})
+    await client.put("/api/v1/diary/", headers=pat_tok, json={
+        "entry_date": __import__("datetime").date.today().isoformat(), "nasal_obstruction": 1,
+        "rhinorrhea": 1, "sneezing": 1, "nasal_itching": 1, "ocular_itching": 0, "ocular_watering": 0,
+        "meds_used": ["oral_ah"], "vas_global": 30})
+    rx = (await client.post("/api/v1/reactions/", headers=pat_tok, json={
+        "course_id": c["id"], "occurred_at": __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc).isoformat(),
+        "symptoms": ["urticaria_widespread"]})).json()
+    assert rx["wao_systemic_grade"] == 2
 
     # Hasta listesi ve filtre
     lst = (await client.get(f"{A}/patients", headers=sup)).json()["patients"]
@@ -104,23 +110,30 @@ async def test_full_research_flow(client: AsyncClient) -> None:
     assert {p["study_status"] for p in only} == {"Katılımcı", "Ayrıldı"}
     ece = next(p for p in lst if p["last_name"] == "Kaya")
     assert ece["study_code"] == codes[0]["code"]
+    assert ece["systemic_reactions"] == 1 and ece["unconfirmed_systemic"] == 1
+    assert ece["mean_csms"] == 1.67 and ece["slit_adherence"] is not None
 
     det = (await client.get(f"{A}/patients/{ece['user_id']}", headers=sup)).json()
-    assert det["medications"][0]["name"] == "Flixotide" and det["study"]["code"] == codes[0]["code"]
+    assert det["courses"][0]["route"] == "SLIT tablet" and det["row"]["study_code"] == codes[0]["code"]
+    assert det["reactions"][0]["symptoms"] == ["Yaygın kurdeşen"]
+    r = await client.patch(f"{A}/reactions/{rx['id']}", headers=sup, json={"wao_systemic_grade": 1, "confirmed": True})
+    assert r.status_code == 200
+    det = (await client.get(f"{A}/patients/{ece['user_id']}", headers=sup)).json()
+    assert det["reactions"][0]["confirmed"] and det["reactions"][0]["wao_systemic_grade"] == 1
     summ = (await client.get(f"{A}/reports/summary", headers=sup)).json()
-    assert summ["patients"] >= 2 and summ["enrolled"] == 1 and summ["withdrawn"] == 1
+    assert summ["patients"] >= 2 and summ["with_active_course"] == 1 and summ["systemic_reactions"] == 1
 
     # Excel: tüm sayfalar, kimliksiz sürümde ad yok
     tok = sup["Authorization"].split()[1]
-    x = await client.get(f"{A}/reports/export.xlsx", params={"t": tok, "study_id": st["id"]})
+    x = await client.get(f"{A}/export.xlsx", params={"t": tok, "study_id": st["id"]})
     assert x.status_code == 200, x.text
     wb = load_workbook(io.BytesIO(x.content))
-    assert {"Özet", "Hastalar", "ACT-CACT", "İlaçlar", "İlaç kayıtları", "Eylem planı"} <= set(wb.sheetnames)
-    assert "Ad Soyad" in [c.value for c in wb["Hastalar"][1]]
-    x = await client.get(f"{A}/reports/export.xlsx", params={"t": tok, "identify": "false"})
+    assert {"Hastalar", "Tedaviler", "Dozlar", "Günlük", "Reaksiyonlar", "Ölçekler", "Sokmalar"} <= set(wb.sheetnames)
+    assert "Ad" in [c.value for c in wb["Hastalar"][1]]
+    x = await client.get(f"{A}/export.xlsx", params={"t": tok, "deidentify": "true"})
     wb = load_workbook(io.BytesIO(x.content))
     heads = [c.value for c in wb["Hastalar"][1]]
-    assert "Ad Soyad" not in heads and "E-posta" not in heads
+    assert "Ad" not in heads and "Soyad" not in heads
     names = {str(c.value) for row in wb["Hastalar"].iter_rows() for c in row}
     assert "Kaya" not in " ".join(names)
     x = await client.get(f"{A}/studies/{st['id']}/codes.xlsx", params={"t": tok})
@@ -150,7 +163,7 @@ async def test_full_research_flow(client: AsyncClient) -> None:
     # Denetim kaydı
     au = (await client.get(f"{A}/audit", headers=sup)).json()
     acts = {a["action"] for a in au}
-    assert {"login", "codes_generated", "view_patient", "export", "admin_created", "admin_deleted"} <= acts
+    assert {"patient_view", "export_xlsx", "reaction_review", "patient_pdf"} <= acts
 
 
 @pytest.mark.asyncio
@@ -164,19 +177,31 @@ async def test_login_lockout(client: AsyncClient) -> None:
     _ = uuid.uuid4()
 
 
-@pytest.mark.skip(reason="AİT hasta paneli uçları yeniden yazılıyor")
 @pytest.mark.asyncio
-async def test_detailed_report(client: AsyncClient) -> None:
-    await _seed_admin("rap@ornek.com", "RaporSifre123", True)
-    h = await _login(client, "rap@ornek.com", "RaporSifre123")
+async def test_instrument_text_upload(client: AsyncClient) -> None:
+    await _seed_admin("olcek@ornek.com", "OlcekSifre123", True)
+    h = await _login(client, "olcek@ornek.com", "OlcekSifre123")
+    lst = (await client.get(f"{A}/instruments", headers=h)).json()
+    assert any(i["code"] == "vqlq" and i["loaded_items"] == 0 for i in lst)
+    items = [{"id": f"q{i}", "text": f"Madde {i}"} for i in range(1, 15)]
+    body = {"title": "VQLQ-T", "items": items, "license_confirmed": False, "is_enabled": True}
+    r = await client.put(f"{A}/instruments/vqlq", headers=h, json=body)
+    assert r.status_code == 422  # lisans onayı olmadan etkinleşmez
+    r = await client.put(f"{A}/instruments/vqlq", headers=h, json={**body, "items": items[:5], "license_confirmed": True})
+    assert r.status_code == 422  # madde sayısı yanlış
+    r = await client.put(f"{A}/instruments/vqlq", headers=h, json={**body, "license_confirmed": True})
+    assert r.status_code == 200
+
     pr = await client.post("/api/v1/auth/register", json={
-        "email": "rh@ornek.com", "password": "Sifre1234", "first_name": "Ada", "last_name": "Ton",
-        "birth_date": "2016-05-01", "medical_disclaimer_accepted": True})
+        "email": "vh@ornek.com", "password": "Sifre1234", "first_name": "Arı", "last_name": "Alerjik",
+        "birth_date": "1985-05-01"})
     ph = {"Authorization": f"Bearer {pr.json()['access_token']}"}
-    await client.post("/api/v1/scores/act", headers=ph, json={"q1": 4, "q2": 4, "q3": 4, "q4": 4, "q5": 4})
-    await client.post("/api/v1/medications/", headers=ph, json={"name": "Flixotide", "type": "controller"})
-    r = await client.get(f"{A}/reports/detailed", headers=h)
-    assert r.status_code == 200, r.text
-    p = next(x for x in r.json()["patients"] if x["last_name"] == "Ton")
-    assert p["act_history"][0]["total"] == 20 and p["medications"][0]["name"] == "Flixotide"
-    assert r.json()["summary"]["patients"] >= 1
+    await client.post("/api/v1/courses/", headers=ph, json={
+        "allergen_group": "venom", "allergens": ["apis_mellifera"], "route": "scit", "start_date": "2026-06-01"})
+    cat = {i["code"]: i for i in (await client.get("/api/v1/questionnaires/catalog", headers=ph)).json()}
+    assert cat["vqlq"]["available"]
+    det = (await client.get("/api/v1/questionnaires/catalog/vqlq", headers=ph)).json()
+    assert len(det["items"]) == 14
+    r = await client.post("/api/v1/questionnaires/responses", headers=ph, json={
+        "instrument": "vqlq", "answers": {f"q{i}": 3 for i in range(1, 15)}, "timepoint": "baseline"})
+    assert r.status_code == 201 and r.json()["scores"]["total"] == 3.0

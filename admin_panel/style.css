@@ -152,3 +152,5 @@ code.secret { display: block; text-align: center; background: var(--line2); padd
   .pill { font-size: 8.5px; padding: 0 5px; }
   a { color: inherit; }
 }
+
+img.thumb { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; margin: 4px 4px 0 0; cursor: zoom-in; border: 1px solid #e5e7eb; background: #f3f4f6; }

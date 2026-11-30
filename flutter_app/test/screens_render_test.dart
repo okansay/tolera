@@ -25,6 +25,8 @@ import 'package:tolera/presentation/screens/ait/reaction_screen.dart';
 import 'package:tolera/presentation/screens/ait/treatment_screen.dart';
 import 'package:tolera/presentation/screens/ait/trends_screen.dart';
 import 'package:tolera/presentation/screens/home/dashboard_screen.dart';
+import 'package:tolera/presentation/screens/ait/clinical_screen.dart';
+import 'package:tolera/presentation/screens/ait/education_screen.dart';
 
 final _now = DateTime.now();
 String _d(int ago) => isoDate(_now.subtract(Duration(days: ago)));
@@ -54,6 +56,10 @@ final _ref = ReferenceData({
   'local_symptoms': [
     {'code': 'oral_itch', 'label': 'Ağız içi / dil altı kaşıntı'},
     {'code': 'injection_swelling', 'label': 'Enjeksiyon yerinde şişlik'},
+    {'code': 'injection_itch', 'label': 'Enjeksiyon yerinde kaşıntı'},
+    {'code': 'injection_redness', 'label': 'Enjeksiyon yerinde kızarıklık'},
+    {'code': 'injection_pain', 'label': 'Enjeksiyon yerinde ağrı'},
+    {'code': 'nausea_local', 'label': 'Bulantı (SLIT sonrası)'},
   ],
   'diary_symptoms': [
     {'code': 'nasal_obstruction', 'label': 'Burun tıkanıklığı'},
@@ -67,6 +73,18 @@ final _ref = ReferenceData({
     {'value': 0, 'label': 'Yok'},
   ],
   'large_local_threshold_mm': 100,
+  'skip_reasons': [
+    {'code': 'forgot', 'label': 'Unuttum'}, {'code': 'travel', 'label': 'Seyahat / tatil'},
+    {'code': 'child_refused', 'label': 'Çocuk istemedi'}, {'code': 'financial', 'label': 'Ekonomik neden'},
+  ],
+  'local_size_classes': [
+    {'code': 'none', 'label': 'Yok'}, {'code': 'lt_2_5', 'label': '< 2,5 cm'},
+    {'code': '2_5_to_10', 'label': '2,5–10 cm'}, {'code': 'gt_10', 'label': '> 10 cm (büyük lokal)'},
+  ],
+  'measurement_kinds': [
+    {'code': 'fev1_pct', 'label': 'FEV1 (% beklenen)', 'unit': '%'}, {'code': 'feno', 'label': 'FeNO', 'unit': 'ppb'},
+    {'code': 'pef', 'label': 'PEF (zirve akım)', 'unit': 'L/dk'},
+  ],
 });
 
 final _courses = [
@@ -75,6 +93,13 @@ final _courses = [
     'product_name': 'Örnek akar damlası', 'protocol': 'perennial', 'phase': 'maintenance',
     'start_date': _d(200), 'planned_end_date': isoDate(_now.add(const Duration(days: 900))),
     'is_active': true, 'created_at': _now.toIso8601String(), 'adherence_30d': 76.7, 'days_on_treatment': 200,
+    'adherence_90d': 81.0, 'first_dose_date': _d(200), 'maintenance_dose': '4 damla', 'daily_time': '08:00',
+    'usual_time': '08:20', 'doses_taken_30d': 23, 'doses_missed_30d': 4, 'days_unrecorded_30d': 3,
+    'skip_reasons_30d': {'forgot': 2, 'travel': 1}, 'self_reported_adherence_4w': 78.6,
+    'self_reported_reasons': {'forgot': 1, 'child_refused': 1}, 'last_dose_at': _now.toIso8601String(),
+    'reaction_counts': {'oral_local': 3, 'gi_local': 1, 'systemic': 0, 'injection_local': 0, 'large_local': 0},
+    'last_reaction': {'at': _now.subtract(const Duration(days: 9)).toIso8601String(), 'category': 'local_slit', 'wao_slit_grade': 1},
+    'asthma_control': {'instrument': 'gina_control', 'at': _now.toIso8601String(), 'interpretation': 'Kısmen kontrollü', 'total': 1},
   }),
   AitCourse({
     'id': 'c2', 'allergen_group': 'venom', 'allergens': ['apis_mellifera'], 'route': 'scit',
@@ -82,7 +107,11 @@ final _courses = [
     'start_date': _d(20), 'planned_end_date': isoDate(_now.add(const Duration(days: 1800))),
     'is_active': true, 'created_at': _now.toIso8601String(), 'next_dose_due': _now.add(const Duration(days: 6)).toIso8601String(),
     'has_autoinjector': true, 'autoinjector_expiry': isoDate(_now.add(const Duration(days: 12))),
-    'baseline_tryptase': 4.1, 'index_reaction_grade': 3,
+    'baseline_tryptase': 4.1, 'index_reaction_grade': 3, 'maintenance_interval_days': 28, 'maintenance_dose': '100 µg',
+    'last_dose_at': _now.subtract(const Duration(days: 22)).toIso8601String(), 'last_dose_amount': '100 µg',
+    'last_site': 'left_arm', 'suggested_site': 'right_arm', 'on_time_pct': 83.0, 'late_injections_12m': 1,
+    'reaction_counts': {'injection_local': 2, 'large_local': 1, 'systemic': 0, 'oral_local': 0, 'gi_local': 0},
+    'last_reaction': {'at': _now.subtract(const Duration(days: 22)).toIso8601String(), 'category': 'large_local'},
   }),
 ];
 
@@ -143,6 +172,25 @@ List<Override> _overrides() => [
       medicationsProvider.overrideWith((ref) async => []),
       todayMedLogsProvider.overrideWith((ref) async => <String>{}),
       childrenProvider.overrideWith((ref) async => []),
+      clinicalProvider.overrideWith((ref) async => ClinicalProfile({
+            'age_years': 11, 'diagnoses': ['allergic_rhinitis', 'asthma', 'atopic_dermatitis'], 'weight_kg': 38.5,
+            'height_cm': 145, 'bmi': 18.3, 'anthropometry_date': _d(5)})),
+      measurementsProvider.overrideWith((ref) async => [
+            Measurement({'id': 'm1', 'measured_on': _d(30), 'kind': 'fev1_pct', 'value': 86, 'source': 'clinic'}),
+            Measurement({'id': 'm2', 'measured_on': _d(30), 'kind': 'feno', 'value': 34, 'source': 'clinic'}),
+          ]),
+      timelineProvider.overrideWith((ref, months) async => [
+            for (var i = 0; i < months; i++)
+              TimelineMonth({
+                'month': '20${(26 - (months - 1 - i) ~/ 12)}-${((10 - (months - 1 - i)) % 12 + 1).toString().padLeft(2, '0')}',
+                'doses': 20 + i % 5, 'csms': 2.5 - i * 0.15, 'dms': 1.6 - i * 0.1,
+                'reliever_puffs': i % 3 == 0 ? 6 : 2, 'asthma_control': i % 2 == 0 ? {'instrument': 'act', 'value': 17 + i} : null,
+                'fev1_pct': i % 4 == 0 ? 82.0 + i : null, 'feno': i % 4 == 0 ? 40.0 - i : null, 'systemic': i == 2 ? 1 : 0,
+              }),
+          ]),
+      educationVideosProvider.overrideWith((ref) async => {
+            'autoinjector': {'url': 'https://example.org/v', 'title': 'Otoenjektör kullanımı (2 dk)', 'source': 'Tolera'},
+          }),
       instrumentProvider.overrideWith((ref, code) async => Instrument({
             'code': 'gina_control', 'name': 'GINA astım semptom kontrolü', 'short_name': 'GINA kontrol', 'n_items': 4,
             'scale_min': 0, 'scale_max': 1, 'recall': 'son 4 hafta', 'higher_is_better': false, 'respondent': 'self',
@@ -209,6 +257,14 @@ void main() {
     'trends': () => const TrendsScreen(),
     'questionnaires': () => const QuestionnairesScreen(),
     'questionnaire_form': () => const QuestionnaireFormScreen(code: 'gina_control'),
+    'course_slit': () => const CourseDetailScreen(courseId: 'c1'),
+    'reaction_scit': () => const ReactionScreen(courseId: 'c2'),
+    'reaction_slit': () => const ReactionScreen(courseId: 'c1'),
+    'clinical': () => const ClinicalScreen(),
+    'measurements': () => const MeasurementsScreen(),
+    'education': () => const EducationScreen(),
+    'education_autoinjector': () => const EducationTopicScreen(code: 'autoinjector'),
+    'education_plan': () => const EducationTopicScreen(code: 'plan_anaphylaxis'),
   };
 
   for (final e in screens.entries) {

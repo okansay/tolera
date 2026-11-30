@@ -30,6 +30,9 @@ class ApiConstants {
   static const String qCatalog = '$apiV1/questionnaires/catalog';
   static const String qResponses = '$apiV1/questionnaires/responses';
   static const String qSchedule = '$apiV1/questionnaires/schedule';
+  static const String clinical = '$apiV1/clinical/';
+  static const String measurements = '$apiV1/measurements/';
+  static const String timeline = '$apiV1/reports/timeline';
 
   // Semptomatik ilaçlar
   static const String medications = '$apiV1/medications/';

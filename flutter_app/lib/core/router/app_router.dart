@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../domain/models/ait.dart';
 import '../../domain/models/medication.dart';
+import '../../presentation/screens/ait/clinical_screen.dart';
+import '../../presentation/screens/ait/education_screen.dart';
 import '../../presentation/screens/ait/course_form_screen.dart';
 import '../../presentation/screens/ait/diary_screen.dart';
 import '../../presentation/screens/ait/dose_screen.dart';
@@ -78,6 +80,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/reaction/result', builder: (c, s) => ReactionResultScreen(reaction: s.extra! as AitReaction)),
       GoRoute(path: '/stings', builder: (c, s) => const StingsScreen()),
       GoRoute(path: '/stings/new', builder: (c, s) => const StingFormScreen()),
+      GoRoute(path: '/education', builder: (c, s) => const EducationScreen()),
+      GoRoute(path: '/education/:code', builder: (c, s) => EducationTopicScreen(code: s.pathParameters['code']!)),
+      GoRoute(path: '/clinical', builder: (c, s) => const ClinicalScreen()),
+      GoRoute(path: '/measurements', builder: (c, s) => const MeasurementsScreen()),
       GoRoute(path: '/questionnaires', builder: (c, s) => const QuestionnairesScreen()),
       GoRoute(path: '/questionnaires/:code', builder: (c, s) => QuestionnaireFormScreen(code: s.pathParameters['code']!)),
 

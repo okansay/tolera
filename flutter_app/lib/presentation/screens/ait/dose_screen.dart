@@ -30,6 +30,8 @@ class _DoseScreenState extends ConsumerState<DoseScreen> {
   DateTime _when = DateTime.now();
   String _status = 'taken';
   String? _site;
+  String? _skipReason;
+  bool _siteInit = false;
   String _place = 'clinic';
   int? _obs = 30;
   final _amount = TextEditingController();
@@ -77,6 +79,7 @@ class _DoseScreenState extends ConsumerState<DoseScreen> {
         if (c.isScit) 'administered_at_place': _place,
         if (c.isScit) 'observation_minutes': _obs,
         if (!c.isScit && _pre.isNotEmpty) 'precheck': _pre,
+        if (_status == 'missed' || _status == 'postponed') 'skip_reason': _skipReason,
         'notes': t(_notes),
       });
       if (!c.isScit && _status == 'taken' && _isToday(_when)) {
@@ -116,6 +119,10 @@ class _DoseScreenState extends ConsumerState<DoseScreen> {
         }
         _courseId ??= list.length == 1 ? list.first.id : null;
         final c = list.where((x) => x.id == _courseId).firstOrNull;
+        if (c != null && c.isScit && !_siteInit) {
+          _siteInit = true;
+          _site ??= c.suggestedSite;
+        }
         final anyYes = _pre.values.any((v) => v);
         return AitPage(
           title: c?.isScit == true ? 'Enjeksiyon kaydı' : 'Doz kaydı',
@@ -144,6 +151,18 @@ class _DoseScreenState extends ConsumerState<DoseScreen> {
                 value: _status,
                 onChanged: (v) => setState(() => _status = v),
               ),
+              if (_status == 'missed' || _status == 'postponed') ...[
+                const SectionLabel('Neden?'),
+                Consumer(builder: (context, ref, _) {
+                  final rd = ref.watch(referenceProvider).valueOrNull;
+                  if (rd == null) return const SizedBox.shrink();
+                  return ChoiceRow<String>(
+                    options: {for (final r in rd.skipReasons) r.code: r.label},
+                    value: _skipReason,
+                    onChanged: (v) => setState(() => _skipReason = v),
+                  );
+                }),
+              ],
               const SectionLabel('Tarih ve saat'),
               AppCard(
                 padding: 14,
@@ -196,6 +215,12 @@ class _DoseScreenState extends ConsumerState<DoseScreen> {
                 const SizedBox(height: 10),
                 AppTextField(label: 'Flakon / konsantrasyon', controller: _vial, hint: 'ör. Flakon 3'),
                 const SectionLabel('Uygulama yeri'),
+                if (c.lastSite != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text('Son enjeksiyon: ${siteLabels[c.lastSite]} — bu kez ${siteLabels[c.suggestedSite] ?? 'diğer kol'} önerilir.',
+                        style: AppTextStyles.caption),
+                  ),
                 ChoiceRow<String>(
                   options: const {'left_arm': 'Sol kol', 'right_arm': 'Sağ kol'},
                   value: _site,

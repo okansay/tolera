@@ -36,6 +36,8 @@ class _SendDoctorScreenState extends ConsumerState<SendDoctorScreen> {
   ];
 
   final Map<String, bool> _include = {
+    'summary': true,
+    'timeline': true,
     'courses': true,
     'adherence': true,
     'diary': true,
@@ -313,6 +315,22 @@ class _SendDoctorScreenState extends ConsumerState<SendDoctorScreen> {
                       padding: 4,
                       child: Column(
                         children: [
+                          _ToggleRow(
+                            iconBuilder: AppIcons.user,
+                            color: AppColors.brand,
+                            label: 'Klinik özet',
+                            sub: 'Yaş, kilo/boy, tanılar, son/sonraki uygulama, uyum, son reaksiyon, astım kontrolü',
+                            value: _include['summary']!,
+                            onChanged: (v) => setState(() => _include['summary'] = v),
+                          ),
+                          _ToggleRow(
+                            iconBuilder: AppIcons.trend,
+                            color: const Color(0xFF2563EB),
+                            label: 'Birleşik seyir grafiği',
+                            sub: 'AİT dozu, rinit ve astım skorları, kurtarıcı, FEV1, FeNO, reaksiyonlar — aylık',
+                            value: _include['timeline']!,
+                            onChanged: (v) => setState(() => _include['timeline'] = v),
+                          ),
                           _ToggleRow(
                             iconBuilder: AppIcons.calendar,
                             color: AppColors.brand,

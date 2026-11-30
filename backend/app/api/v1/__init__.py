@@ -5,6 +5,7 @@ from app.api.v1 import (
     auth,
     children,
     clinical,
+    education,
     environment,
     medications,
     notifications,
@@ -19,6 +20,7 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(profile.router, prefix="/profile", tags=["profile"])
 api_router.include_router(children.router, prefix="/profile/children", tags=["children"])
+api_router.include_router(education.router, prefix="/education", tags=["education"])
 api_router.include_router(clinical.router, prefix="/clinical", tags=["clinical"])
 api_router.include_router(ait.courses, prefix="/courses", tags=["ait"])
 api_router.include_router(ait.doses, prefix="/doses", tags=["ait"])

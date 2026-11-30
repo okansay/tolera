@@ -335,3 +335,15 @@ class ClinicalMeasurement(Base):
     source: Mapped[str] = mapped_column(String(10), default="patient", nullable=False)  # patient | clinic
     note: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class EducationVideo(Base):
+    """Eğitim konusu için video bağlantısı (metin içerik uygulamada; video panelden atanır)."""
+
+    __tablename__ = "education_videos"
+
+    topic: Mapped[str] = mapped_column(String(40), primary_key=True)
+    url: Mapped[str] = mapped_column(String(500), nullable=False)
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

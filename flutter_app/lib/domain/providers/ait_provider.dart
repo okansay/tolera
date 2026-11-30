@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/api_constants.dart';
@@ -81,6 +82,26 @@ final questionnaireScheduleProvider = FutureProvider.autoDispose<List<ScheduleIt
   return (r.data as List).map((e) => ScheduleItem((e as Map).cast<String, dynamic>())).toList();
 });
 
+final clinicalProvider = FutureProvider.autoDispose<ClinicalProfile?>((ref) async {
+  ref.watch(selectedProfileProvider);
+  final r = await _dio.get(ApiConstants.clinical);
+  return ClinicalProfile((r.data as Map).cast<String, dynamic>());
+});
+
+final measurementsProvider = FutureProvider.autoDispose<List<Measurement>>((ref) async {
+  ref.watch(selectedProfileProvider);
+  final r = await _dio.get(ApiConstants.measurements);
+  return (r.data as List).map((e) => Measurement((e as Map).cast<String, dynamic>())).toList();
+});
+
+final timelineProvider = FutureProvider.autoDispose.family<List<TimelineMonth>, int>((ref, months) async {
+  ref.watch(selectedProfileProvider);
+  final r = await _dio.get(ApiConstants.timeline, queryParameters: {'months': months});
+  return ((r.data as Map)['monthly'] as List)
+      .map((e) => TimelineMonth((e as Map).cast<String, dynamic>()))
+      .toList();
+});
+
 final instrumentProvider =
     FutureProvider.autoDispose.family<Instrument, String>((ref, code) async {
   final r = await _dio.get('${ApiConstants.qCatalog}/$code');
@@ -127,6 +148,21 @@ class AitRepo {
   static Future<Sting> logSting(Map<String, dynamic> body) async {
     final r = await _dio.post(ApiConstants.stings, data: body);
     return Sting((r.data as Map).cast<String, dynamic>());
+  }
+
+  static Future<ClinicalProfile> saveClinical(Map<String, dynamic> body) async {
+    final r = await _dio.put(ApiConstants.clinical, data: body);
+    return ClinicalProfile((r.data as Map).cast<String, dynamic>());
+  }
+
+  static Future<void> addMeasurement(Map<String, dynamic> body) => _dio.post(ApiConstants.measurements, data: body);
+  static Future<void> deleteMeasurement(String id) => _dio.delete('${ApiConstants.measurements}$id');
+
+  static Future<void> uploadReactionPhoto(String reactionId, List<int> bytes, String filename, String mime) async {
+    final form = FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: filename, contentType: DioMediaType.parse(mime)),
+    });
+    await _dio.post('${ApiConstants.reactions}$reactionId/photos', data: form);
   }
 
   static Future<QResponse> submitQuestionnaire(Map<String, dynamic> body) async {

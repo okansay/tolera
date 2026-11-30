@@ -28,6 +28,8 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
   final Set<String> _meds = {};
   int? _vasGlobal, _vasNose, _vasEyes, _vasAsthma, _vasWork;
   int? _asthma;
+  int? _puffs, _itch, _sleep;
+  bool _dxInit = false;
   bool? _night;
   bool _showAsthma = false;
   final _notes = TextEditingController();
@@ -46,6 +48,7 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     _meds.clear();
     _vasGlobal = _vasNose = _vasEyes = _vasAsthma = _vasWork = null;
     _asthma = null;
+    _puffs = _itch = _sleep = null;
     _night = null;
     _notes.text = '';
     if (e == null) return;
@@ -59,6 +62,9 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
     _vasAsthma = e.vasAsthma;
     _vasWork = e.vasWork;
     _asthma = e.asthmaSymptoms;
+    _puffs = e.relieverPuffs;
+    _itch = e.itchNrs;
+    _sleep = e.sleepLossNrs;
     _night = e.nightAwakening;
     _showAsthma = e.asthmaSymptoms != null || e.vasAsthma != null;
     _notes.text = e.notes ?? '';
@@ -98,6 +104,9 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
         if (_showAsthma) 'asthma_symptoms': _asthma,
         if (_showAsthma) 'vas_asthma': _vasAsthma,
         if (_showAsthma) 'night_awakening': _night,
+        if (_showAsthma) 'reliever_puffs': _puffs,
+        if (_itch != null) 'itch_nrs': _itch,
+        if (_sleep != null) 'sleep_loss_nrs': _sleep,
         'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       });
       ref.invalidate(diaryProvider);
@@ -186,7 +195,36 @@ class _DiaryScreenState extends ConsumerState<DiaryScreen> {
           Text('Gece astım nedeniyle uyandın mı?', style: AppTextStyles.bodyBold),
           const SizedBox(height: 6),
           ChoiceRow<bool>(options: const {false: 'Hayır', true: 'Evet'}, value: _night, onChanged: (v) => setState(() => _night = v)),
+          const SizedBox(height: 12),
+          Text('Bugün kurtarıcı (hızlı etkili) ilacı kaç puf / inhalasyon kullandın?', style: AppTextStyles.bodyBold),
+          const SizedBox(height: 6),
+          ChoiceRow<int>(
+            options: const {0: '0', 1: '1', 2: '2', 3: '3', 4: '4', 6: '5–6', 8: '7–8', 10: '>8'},
+            value: _puffs,
+            onChanged: (v) => setState(() => _puffs = v),
+          ),
         ],
+        Consumer(builder: (context, ref, _) {
+          final cp = ref.watch(clinicalProvider).valueOrNull;
+          if (cp != null && !_dxInit) {
+            _dxInit = true;
+            if (cp.has('asthma') && !_showAsthma) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() => _showAsthma = true);
+              });
+            }
+          }
+          if (cp == null || !cp.has('atopic_dermatitis')) return const SizedBox.shrink();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SectionLabel('Egzama (atopik dermatit)'),
+            Text('Son 24 saatte en şiddetli kaşıntı (0 = yok, 10 = dayanılmaz)', style: AppTextStyles.bodyBold),
+            Slider(value: (_itch ?? 0).toDouble(), min: 0, max: 10, divisions: 10, label: '${_itch ?? '-'}',
+                onChanged: (v) => setState(() => _itch = v.round())),
+            Text('Kaşıntı yüzünden uyku kaybı (0 = hiç, 10 = hiç uyuyamadım)', style: AppTextStyles.bodyBold),
+            Slider(value: (_sleep ?? 0).toDouble(), min: 0, max: 10, divisions: 10, label: '${_sleep ?? '-'}',
+                onChanged: (v) => setState(() => _sleep = v.round())),
+          ]);
+        }),
         const SizedBox(height: 12),
         AppTextField(label: 'Not (tetikleyici, olay…)', controller: _notes, maxLines: 2),
         const SizedBox(height: 12),

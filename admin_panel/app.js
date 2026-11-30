@@ -84,7 +84,7 @@ function qs(o) {
 // ── Kabuk ───────────────────────────────────────────────────────────────
 const NAV = [
   ["#/", "Özet"], ["#/patients", "Hastalar"], ["#/studies", "Çalışmalar ve takip no"],
-  ["#/reports", "Raporlar (Excel)"], ["#/instruments", "Ölçek metinleri"], ["#/admins", "Panel kullanıcıları"], ["#/audit", "Denetim kaydı"],
+  ["#/reports", "Raporlar (Excel)"], ["#/instruments", "Ölçek metinleri"], ["#/education", "Eğitim videoları"], ["#/admins", "Panel kullanıcıları"], ["#/audit", "Denetim kaydı"],
 ];
 
 function shell(inner) {
@@ -210,6 +210,78 @@ function showTip(e, html) {
   $tip.style.left = `${x}px`; $tip.style.top = `${e.clientY + 12}px`;
 }
 function hideTip() { $tip.hidden = true; }
+
+
+const MEAS = { fev1_pct: ["FEV1 (% beklenen)", "%"], fev1_l: ["FEV1", "L"], fvc_l: ["FVC", "L"], fev1_fvc: ["FEV1/FVC", "%"], pef: ["PEF", "L/dk"], feno: ["FeNO", "ppb"], blood_eos: ["Kan eozinofili", "hücre/µL"], total_ige: ["Total IgE", "kU/L"] };
+const SIZE = { none: "Yok", lt_2_5: "<2,5 cm", "2_5_to_10": "2,5–10 cm", gt_10: ">10 cm" };
+const SKIP = { forgot: "Unuttu", side_effect: "Yan etki", travel: "Seyahat", ran_out: "İlaç bitti", child_refused: "Çocuk istemedi", family_refused: "Aile istemedi", financial: "Ekonomik", illness: "Hastalık", asthma_flare: "Astım kötüleşmesi", oral_lesion: "Ağızda yara/diş", doctor_advice: "Hekim önerisi", no_benefit: "Fayda görmedi", taste_inconvenient: "Tat/kullanım", other: "Diğer" };
+
+function courseSummary(c) {
+  const s = c.summary || {};
+  const rc = s.reaction_counts || {};
+  const lr = s.last_reaction;
+  const lrTxt = lr ? `${fmtD(lr.at)} · ${CAT[lr.category] || lr.category}${lr.wao_systemic_grade ? " WAO " + lr.wao_systemic_grade : ""}` : "—";
+  const reasons = Object.entries(s.skip_reasons_30d || {}).map(([k, n]) => `${SKIP[k] || k} (${n})`).join(", ");
+  const site = { left_arm: "Sol kol", right_arm: "Sağ kol" };
+  const isScit = c.route_code === "scit";
+  const rows = isScit ? [
+    ["Faz", c.phase], ["Başlangıç", fmtD(c.start)], ["İdame dozu / aralık", `${esc(c.maintenance_dose || "—")} / ${num(c.interval_days)} gün`],
+    ["Son uygulama", `${fmtDT(s.last_dose_at)}${s.last_dose_amount ? " · " + esc(s.last_dose_amount) : ""}`],
+    ["Son kol → öneri", `${site[s.last_site] || "—"} → ${site[s.suggested_site] || "—"}`],
+    ["Sonraki uygulama", fmtD(s.next_dose_due)],
+    ["Zamanında (12 ay)", s.on_time_pct != null ? `%${num(s.on_time_pct)} · ${num(s.late_injections_12m)} gecikme` : "—"],
+    ["Atlanan/ertelenen (30 g)", `${num(s.doses_missed_30d)}${reasons ? " · " + esc(reasons) : ""}`],
+    ["Reaksiyonlar", `lokal ${num(rc.injection_local)} · büyük lokal ${num(rc.large_local)} · sistemik ${num(rc.systemic)}`],
+    ["Son reaksiyon", lrTxt],
+  ] : [
+    ["Faz", c.phase], ["İlk doz", fmtD(s.first_dose_date || c.start)], ["Günlük doz", esc(c.maintenance_dose || "—")],
+    ["Uygulama saati (olağan)", esc(s.usual_time || "—")], ["Son doz", fmtDT(s.last_dose_at)],
+    ["Ev uyumu (kayıt)", `%${num(s.adherence_30d)} (30 g) · %${num(s.adherence_90d)} (90 g)`],
+    ["Öz bildirim (4 hafta)", s.self_reported_adherence_4w != null ? `%${num(s.self_reported_adherence_4w)}` : "—"],
+    ["Alınan / atlanan (30 g)", `${num(s.doses_taken_30d)} / ${num(s.doses_missed_30d)}${s.days_unrecorded_30d != null ? ` · kayıtsız gün ${s.days_unrecorded_30d}` : ""}`],
+    ["Atlama nedenleri", esc(reasons || "—")],
+    ["Yan etkiler", `oral lokal ${num(rc.oral_local)} · GI ${num(rc.gi_local)} · sistemik ${num(rc.systemic)}`],
+    ["Son reaksiyon", lrTxt],
+  ];
+  return `<div class="card"><h2>${isScit ? "SCIT" : "SLIT"} — ${esc(c.product || c.route)} <span class="muted small">${esc(c.allergens.join(", "))}</span></h2>
+    <div class="kv">${rows.map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join("")}</div></div>`;
+}
+
+function timelineSvg(tl) {
+  const M = tl.monthly || [];
+  const n = Math.max(M.length, 1), W = 900, L = 150, R = 10, ph = 46, gap = 8;
+  const panels = [
+    ["AİT dozu (adet)", M.map((m) => m.doses), "bar", "#0F766E"],
+    ["Rinit skoru CSMS (0–6)", M.map((m) => m.csms), "line", "#2563EB"],
+    ["İlaç skoru dMS (0–3)", M.map((m) => m.dms), "line", "#D97706"],
+    ["Astım kontrolü", M.map((m) => (m.asthma_control ? m.asthma_control.value : null)), "line", "#7C3AED"],
+    ["Kurtarıcı (puf/ay)", M.map((m) => m.reliever_puffs), "bar", "#DC2626"],
+    ["FEV1 (% beklenen)", M.map((m) => m.fev1_pct), "line", "#059669"],
+    ["FeNO (ppb)", M.map((m) => m.feno), "line", "#9333EA"],
+    ["Sistemik reaksiyon", M.map((m) => m.systemic), "bar", "#B91C1C"],
+  ];
+  const H = panels.length * (ph + gap) + 24, step = (W - L - R) / n;
+  let out = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;font-family:inherit">`;
+  panels.forEach(([label, vals, kind, color], i) => {
+    const y0 = i * (ph + gap);
+    out += `<rect x="${L}" y="${y0}" width="${W - L - R}" height="${ph}" fill="#FAFAFB" stroke="#E5E7EB"/>`;
+    out += `<text x="4" y="${y0 + ph / 2 + 4}" font-size="12" fill="#374151">${label}</text>`;
+    const nums = vals.filter((v) => v != null);
+    if (!nums.length || (kind === "bar" && !nums.some((v) => v > 0))) { out += `<text x="${L + 8}" y="${y0 + ph / 2 + 4}" font-size="11" fill="#9CA3AF">veri yok</text>`; return; }
+    const hi = Math.max(...nums) || 1;
+    out += `<text x="${L - 4}" y="${y0 + 11}" font-size="10" fill="#6B7280" text-anchor="end">${+hi.toFixed(1)}</text>`;
+    let prev = null;
+    vals.forEach((v, j) => {
+      const cx = L + step * (j + 0.5);
+      if (v == null) { if (kind === "line") prev = null; return; }
+      const h = (v / hi) * (ph - 8);
+      if (kind === "bar") { const bw = Math.min(step * 0.6, 26); out += `<rect x="${cx - bw / 2}" y="${y0 + ph - 2 - h}" width="${bw}" height="${Math.max(h, 1)}" fill="${color}" rx="2"><title>${M[j].month}: ${v}</title></rect>`; }
+      else { const py = y0 + ph - 4 - h; if (prev) out += `<line x1="${prev[0]}" y1="${prev[1]}" x2="${cx}" y2="${py}" stroke="${color}" stroke-width="2"/>`; out += `<circle cx="${cx}" cy="${py}" r="3.5" fill="${color}"><title>${M[j].month}: ${+(+v).toFixed(2)}${kind === "line" && i === 3 && M[j].asthma_control ? " (" + M[j].asthma_control.instrument + ")" : ""}</title></circle>`; prev = [cx, py]; }
+    });
+  });
+  M.forEach((m, j) => { out += `<text x="${L + step * (j + 0.5)}" y="${H - 6}" font-size="11" fill="#4B5563" text-anchor="middle">${m.month.slice(2).replace("-", "/")}</text>`; });
+  return out + "</svg>";
+}
 
 function chartLine(id, pts, { yMin, yMax, color = "#0090A0", ref = null, refLabel = "", unit = "" }) {
   // pts: [{x: Date, y: number, label: string}]
@@ -396,6 +468,23 @@ async function viewPatient(id) {
         ${stat(p.systemic_reactions, `Sistemik reaksiyon · en yüksek WAO ${num(p.max_wao)}`)}
         ${stat(p.stings, "Arı sokması (dönem)")}
       </div>
+      <div class="card"><h2>Klinik özet</h2><div class="kv">
+        <div>Yaş</div><div>${num(p.age)}</div>
+        <div>Kilo / boy</div><div>${pr.weight_kg != null ? num(pr.weight_kg) + " kg" : "—"} / ${pr.height_cm != null ? num(pr.height_cm) + " cm" : "—"}${pr.bmi ? ` (VKİ ${pr.bmi})` : ""}${pr.anthropometry_date ? ` <span class="muted small">${fmtD(pr.anthropometry_date)}</span>` : ""}</div>
+        <div>Tanılar</div><div>${esc((pr.diagnoses || []).join(", ") || "—")}</div>
+        <div>Astım kontrol durumu</div><div>${d.asthma_control ? `<b>${esc(d.asthma_control.interpretation || String(d.asthma_control.total))}</b> <span class="muted small">(${esc(d.asthma_control.instrument)}, ${fmtD(d.asthma_control.at)})</span>` : "—"}</div>
+      </div></div>
+      ${d.courses.filter((c) => c.is_active).map((c) => courseSummary(c)).join("")}
+      <div class="card"><h2>Birleşik seyir (son 12 ay)</h2><div id="tl" class="muted small">Yükleniyor…</div></div>
+      <div class="card"><h2>Ölçümler (FEV1, FeNO, PEF…)</h2>
+        <div class="filters" style="margin:0 0 8px">
+          <label class="f">Tür<select id="m-kind">${Object.entries(MEAS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join("")}</select></label>
+          <label class="f">Değer<input id="m-val" type="number" step="any" style="width:110px"></label>
+          <label class="f">Tarih<input id="m-date" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+          <button id="m-add" class="ghost">Ekle</button></div>
+        <div class="tw"><table><thead><tr><th>Tarih</th><th>Ölçüm</th><th class="num">Değer</th><th>Giren</th><th></th></tr></thead><tbody>
+        ${(d.measurements || []).map((m) => `<tr><td>${fmtD(m.date)}</td><td>${esc(m.label)}</td><td class="num">${num(m.value)} ${esc(m.unit)}</td><td>${m.source === "clinic" ? "Hekim" : "Hasta"}</td><td><button class="sm ghost" data-mdel="${m.id}">Sil</button></td></tr>`).join("") || `<tr><td colspan="5" class="muted">Ölçüm yok</td></tr>`}
+        </tbody></table></div></div>
       <div class="card"><h2>Tedaviler</h2><div class="tw"><table><thead><tr><th>Grup</th><th>Alerjenler</th><th>Yol</th><th>Ürün</th><th>Protokol</th><th>Faz</th><th>Başlangıç</th><th>Plan. bitiş</th><th class="num">Uyum %</th><th>Venom</th></tr></thead><tbody>
         ${d.courses.map((c) => `<tr><td>${c.group === "venom" ? "Venom" : "Aero"}</td><td class="small">${esc(c.allergens.join(", "))}</td><td>${esc(c.route)}</td><td>${esc(c.product || "—")}</td>
           <td>${esc(c.protocol || "—")}</td><td>${esc(c.phase)}${c.is_active ? "" : ' <span class="muted small">(pasif)</span>'}</td><td>${fmtD(c.start)}</td><td>${fmtD(c.planned_end)}</td>
@@ -407,9 +496,9 @@ async function viewPatient(id) {
         <div class="card"><h2>VAS genel (0–100)</h2>
           ${chartLine("c-vas", d.daily.filter((r) => r.vas !== null).map((r) => ({ x: new Date(r.date), y: r.vas })), { yMin: 0, yMax: 100, color: "#D4703C" })}</div>
       </div>
-      <div class="card"><h2>Yan etkiler</h2><div class="tw"><table><thead><tr><th>Zaman</th><th>Tür</th><th>Belirtiler</th><th class="num">Başlangıç dk</th><th class="num">Çap mm</th><th>Tedavi</th><th>Derece</th><th></th></tr></thead><tbody>
+      <div class="card"><h2>Yan etkiler</h2><div class="tw"><table><thead><tr><th>Zaman</th><th>Tür</th><th>Belirtiler</th><th class="num">Başlangıç dk</th><th class="num">Boyut / foto</th><th>Tedavi</th><th>Derece</th><th></th></tr></thead><tbody>
         ${d.reactions.map((x) => `<tr><td>${fmtDT(x.occurred_at)}</td><td>${CAT[x.category] || x.category}</td><td class="small" style="white-space:normal;max-width:320px">${esc(x.symptoms.join("; "))}</td>
-          <td class="num">${num(x.onset_minutes)}</td><td class="num">${num(x.local_size_mm)}</td><td class="small">${esc((x.treatments || []).join(", "))}</td>
+          <td class="num">${num(x.onset_minutes)}</td><td class="num">${SIZE[x.local_size_class] || num(x.local_size_mm)}${(x.photos || []).length ? `<div>${x.photos.map((pid) => `<img class="thumb" data-photo="${pid}" alt="fotoğraf">`).join("")}</div>` : ""}</td><td class="small">${esc((x.treatments || []).join(", "))}</td>
           <td>${x.wao_systemic_grade ? `WAO <select data-rx="${x.id}" class="g">${[1, 2, 3, 4, 5].map((g) => `<option ${g === x.wao_systemic_grade ? "selected" : ""}>${g}</option>`).join("")}</select>` : x.wao_slit_grade ? `SLIT ${x.wao_slit_grade}` : "—"}</td>
           <td>${x.confirmed ? '<span class="pill good">Onaylı</span>' : `<button class="sm" data-ok="${x.id}">Onayla</button>`}</td></tr>`).join("") || `<tr><td colspan="8" class="muted">Kayıt yok</td></tr>`}
       </tbody></table></div></div>
@@ -429,6 +518,27 @@ async function viewPatient(id) {
         <div>KVKK / açık rıza</div><div>${fmtDT(pr.kvkk_accepted_at)}${pr.consent_version ? ` <span class="muted small">(metin ${esc(pr.consent_version)})</span>` : ""}</div>
         <div>Hekim / klinik</div><div>${esc(pr.doctor_name || "—")} ${pr.doctor_clinic ? "· " + esc(pr.doctor_clinic) : ""}</div>
         <div>Son etkinlik</div><div>${fmtDT(p.last_activity)}</div></div></div>`;
+    document.getElementById("m-add").onclick = async () => {
+      const v = parseFloat(document.getElementById("m-val").value);
+      if (isNaN(v)) { toast("Değer girin"); return; }
+      try {
+        await api(`/patients/${id}/measurements`, { method: "POST", body: JSON.stringify({ kind: document.getElementById("m-kind").value, value: v, measured_on: document.getElementById("m-date").value }) });
+        toast("Eklendi"); viewPatient(id);
+      } catch (e) { toast(e.message); }
+    };
+    document.querySelectorAll("[data-mdel]").forEach((b) => (b.onclick = async () => {
+      try { await api(`/measurements/${b.dataset.mdel}`, { method: "DELETE" }); viewPatient(id); } catch (e) { toast(e.message); }
+    }));
+    document.querySelectorAll("img[data-photo]").forEach(async (img) => {
+      try {
+        const r = await fetch(API + `/reaction-photos/${img.dataset.photo}`, { headers: { Authorization: `Bearer ${S.token}` } });
+        if (!r.ok) return;
+        const url = URL.createObjectURL(await r.blob());
+        img.src = url;
+        img.onclick = () => window.open(url, "_blank");
+      } catch (_) { /* yoksay */ }
+    });
+    api(`/patients/${id}/timeline`).then((tl) => setHTML("tl", timelineSvg(tl))).catch((e) => setText("tl", e.message));
     const review = async (rid, grade) => {
       try {
         await api(`/reactions/${rid}`, { method: "PATCH", body: JSON.stringify(grade ? { wao_systemic_grade: grade, confirmed: true } : { confirmed: true }) });
@@ -572,6 +682,33 @@ async function viewInstruments() {
   }));
 }
 
+// ── Eğitim videoları ────────────────────────────────────────────────────
+const EDU = { plan_anaphylaxis: "Anafilaksi acil eylem planı", plan_asthma: "Astım eylem planı", ait: "AİT nedir?", scit: "SCIT nedir?", slit: "SLIT nedir?",
+  first_dose: "İlk doz sonrası", warning_signs: "Önemli belirtiler", anaphylaxis: "Anafilaksi belirtileri", autoinjector: "Otoenjektör kullanımı",
+  asthma_attack: "Astım atağında ne yapılmalı?", nasal_spray: "Burun spreyi tekniği", inhaler: "İnhaler tekniği", pollen: "Polen döneminde korunma", venom_prevention: "Arı sokmasından korunma" };
+async function viewEducation() {
+  const d = await api("/education");
+  const sup = S.me?.is_super;
+  $app.innerHTML = shell(`<div class="head"><div><h1>Eğitim videoları</h1><div class="muted small">Uygulamadaki her eğitim konusuna video bağlantısı (https) atayın. Metinler uygulamada hazırdır; video yoksa yalnızca metin görünür.</div></div></div>
+    <div class="card" style="padding:0"><div class="tw"><table><thead><tr><th>Konu</th><th>Video bağlantısı</th><th>Başlık</th><th>Kaynak</th><th></th></tr></thead><tbody>
+    ${d.topics.map((t) => `<tr><td><b>${esc(EDU[t.topic] || t.topic)}</b><div class="small muted">${t.topic}</div></td>
+      <td><input data-u="${t.topic}" value="${esc(t.url || "")}" placeholder="https://…" style="width:260px" ${sup ? "" : "disabled"}></td>
+      <td><input data-t="${t.topic}" value="${esc(t.title || "")}" style="width:180px" ${sup ? "" : "disabled"}></td>
+      <td><input data-s="${t.topic}" value="${esc(t.source || "")}" style="width:140px" ${sup ? "" : "disabled"}></td>
+      <td class="row">${sup ? `<button class="sm" data-save="${t.topic}">Kaydet</button>${t.url ? `<button class="sm ghost" data-del="${t.topic}">Kaldır</button>` : ""}` : ""}</td></tr>`).join("")}
+    </tbody></table></div></div>
+    <p class="small muted">Yalnızca kullanım izni olan videoları bağlayın (kendi çekiminiz, kurumunuzun ya da açık lisanslı içerik).</p>`);
+  bindShell();
+  document.querySelectorAll("[data-save]").forEach((b) => (b.onclick = async () => {
+    const t = b.dataset.save, q = (a) => document.querySelector(`[data-${a}="${t}"]`).value.trim() || null;
+    try { await api(`/education/${t}`, { method: "PUT", body: JSON.stringify({ url: q("u"), title: q("t"), source: q("s") }) }); toast("Kaydedildi"); viewEducation(); }
+    catch (e) { toast(e.message); }
+  }));
+  document.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
+    try { await api(`/education/${b.dataset.del}`, { method: "DELETE" }); viewEducation(); } catch (e) { toast(e.message); }
+  }));
+}
+
 // ── Panel kullanıcıları ─────────────────────────────────────────────────
 async function viewAdmins() {
   const list = await api("/admins");
@@ -652,6 +789,7 @@ async function route() {
     if (h.startsWith("#/studies")) return await viewStudies();
     if (h.startsWith("#/reports")) return await viewReports();
     if (h.startsWith("#/instruments")) return await viewInstruments();
+    if (h.startsWith("#/education")) return await viewEducation();
     if (h.startsWith("#/admins")) return await viewAdmins();
     if (h.startsWith("#/audit")) return await viewAudit();
     return await viewHome();

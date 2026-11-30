@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/models/ait.dart' show trDate;
+import '../common/app_card.dart';
 import '../common/app_top_bar.dart';
 
 /// Alt sayfalar için ortak iskelet: üst çubuk + kaydırılabilir gövde + alt eylem.
@@ -275,4 +277,33 @@ Future<DateTime?> pickDateTime(BuildContext context, DateTime initial) async {
   final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
   if (t == null) return null;
   return DateTime(d.year, d.month, d.day, t.hour, t.minute);
+}
+
+/// Tarih seçme satırı
+class DateField extends StatelessWidget {
+  const DateField({required this.label, required this.value, required this.onPick, this.hint, this.enabled = true});
+  final String label;
+  final DateTime? value;
+  final ValueChanged<DateTime> onPick;
+  final String? hint;
+  final bool enabled;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: AppCard(
+          padding: 14,
+          onTap: enabled
+              ? () async {
+                  final d = await pickDate(context, value ?? DateTime.now());
+                  if (d != null) onPick(d);
+                }
+              : null,
+          child: Row(children: [
+            Expanded(child: Text(label, style: AppTextStyles.body)),
+            Text(value == null ? (hint ?? 'Seç') : trDate(value!),
+                style: AppTextStyles.bodyBold.copyWith(color: value == null ? AppColors.ink3 : AppColors.ink)),
+            if (enabled) const Icon(Icons.chevron_right_rounded, color: AppColors.ink3),
+          ]),
+        ),
+      );
 }

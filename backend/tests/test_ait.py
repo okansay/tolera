@@ -349,3 +349,6 @@ async def test_timeline_and_full_pdf(authed_client: AsyncClient) -> None:
     r = await c.get("/api/v1/reports/preview", params={"date_from": str(date.today() - timedelta(days=60)),
                                                         "date_to": str(date.today())})
     assert r.status_code == 200 and r.content[:4] == b"%PDF", r.text[:300]
+    import os
+    if os.environ.get("SAVE_PDF"):
+        open(os.environ["SAVE_PDF"], "wb").write(r.content)

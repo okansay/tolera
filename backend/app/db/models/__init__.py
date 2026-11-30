@@ -6,6 +6,7 @@ from app.db.models.ait import (
     AitDose,
     AitReaction,
     ClinicalMeasurement,
+    EducationVideo,
     ReactionPhoto,
     DiaryEntry,
     InstrumentText,
@@ -20,6 +21,7 @@ from app.db.models.admin import AdminAudit, AdminUser
 from app.db.models.research import Study, StudyCode
 
 __all__ = [
+    "EducationVideo",
     "ClinicalMeasurement",
     "ReactionPhoto",
     "ReminderLog",

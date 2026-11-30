@@ -21,7 +21,8 @@ const routeLabels = {
   'slit_tablet': 'Dil altı tablet',
 };
 const phaseLabels = {
-  'buildup': 'Doz artırma',
+  'initiation': 'Başlangıç',
+  'buildup': 'Yükseltme (doz artırma)',
   'maintenance': 'İdame',
   'completed': 'Tamamlandı',
   'stopped': 'Bırakıldı',
@@ -66,6 +67,25 @@ class AitCourse {
   DateTime? get nextDoseDue => _dt(j['next_dose_due']);
   int? get daysOnTreatment => j['days_on_treatment'] as int?;
   double? get adherence30d => _f(j['adherence_30d']);
+  double? get adherence90d => _f(j['adherence_90d']);
+  DateTime? get firstDoseDate => _d(j['first_dose_date']);
+  DateTime? get lastDoseAt => _dt(j['last_dose_at']);
+  String? get lastDoseAmount => j['last_dose_amount'] as String?;
+  String? get lastSite => j['last_site'] as String?;
+  String? get suggestedSite => j['suggested_site'] as String?;
+  int get dosesTaken30d => j['doses_taken_30d'] as int? ?? 0;
+  int get dosesMissed30d => j['doses_missed_30d'] as int? ?? 0;
+  int? get daysUnrecorded30d => j['days_unrecorded_30d'] as int?;
+  Map<String, int> get skipReasons30d => ((j['skip_reasons_30d'] as Map?) ?? const {}).cast<String, int>();
+  String? get usualTime => j['usual_time'] as String?;
+  double? get selfReportedAdherence => _f(j['self_reported_adherence_4w']);
+  Map<String, int> get selfReportedReasons => ((j['self_reported_reasons'] as Map?) ?? const {}).cast<String, int>();
+  double? get onTimePct => _f(j['on_time_pct']);
+  int? get lateInjections12m => j['late_injections_12m'] as int?;
+  Map<String, int> get reactionCounts => ((j['reaction_counts'] as Map?) ?? const {}).cast<String, int>();
+  Map<String, dynamic>? get lastReaction => (j['last_reaction'] as Map?)?.cast<String, dynamic>();
+  Map<String, dynamic>? get asthmaControl => (j['asthma_control'] as Map?)?.cast<String, dynamic>();
+  bool get isSlit => route.startsWith('slit');
 
   String get title => productName?.isNotEmpty == true
       ? productName!
@@ -96,6 +116,7 @@ class AitDose {
   String? get site => j['site'] as String?;
   String? get place => j['administered_at_place'] as String?;
   int? get observationMinutes => j['observation_minutes'] as int?;
+  String? get skipReason => j['skip_reason'] as String?;
   DateTime? get when => takenAt ?? scheduledAt;
 }
 
@@ -103,6 +124,7 @@ class AitReaction {
   AitReaction(this.j);
   final Map<String, dynamic> j;
   String get id => j['id'] as String;
+  String? get localSizeClass => j['local_size_class'] as String?;
   DateTime get occurredAt => _dt(j['occurred_at'])!;
   String get category => j['category'] as String;
   List<String> get symptoms => _ls(j['symptoms']);
@@ -140,6 +162,9 @@ class DiaryEntry {
   int? get vasAsthma => j['vas_asthma'] as int?;
   int? get vasWork => j['vas_work'] as int?;
   int? get asthmaSymptoms => j['asthma_symptoms'] as int?;
+  int? get relieverPuffs => j['reliever_puffs'] as int?;
+  int? get itchNrs => j['itch_nrs'] as int?;
+  int? get sleepLossNrs => j['sleep_loss_nrs'] as int?;
   bool? get nightAwakening => j['night_awakening'] as bool?;
   double? get dss => _f(j['dss']);
   int? get dms => j['dms'] as int?;
@@ -283,6 +308,11 @@ class ReferenceData {
         diarySymptoms = _cl(j['diary_symptoms']),
         scale = ((j['symptom_scale'] as List).cast<Map>())
             .map((m) => CodeLabel('${m['value']}', m['label'] as String))
+            .toList(),
+        skipReasons = _cl(j['skip_reasons'] ?? const []),
+        localSizes = _cl(j['local_size_classes'] ?? const []),
+        measurementKinds = ((j['measurement_kinds'] as List?) ?? const []).cast<Map>()
+            .map((m) => CodeLabel(m['code'] as String, m['label'] as String, organ: m['unit'] as String?))
             .toList();
 
   final List<CodeLabel> aero;
@@ -292,6 +322,11 @@ class ReferenceData {
   final List<CodeLabel> local;
   final List<CodeLabel> diarySymptoms;
   final List<CodeLabel> scale;
+  final List<CodeLabel> skipReasons;
+  final List<CodeLabel> localSizes;
+  final List<CodeLabel> measurementKinds;
+
+  String skipReasonLabel(String c) => skipReasons.where((x) => x.code == c).map((x) => x.label).firstOrNull ?? c;
 
   static List<CodeLabel> _cl(dynamic v) => ((v as List).cast<Map>())
       .map((m) => CodeLabel(m['code'] as String, m['label'] as String))
@@ -303,4 +338,61 @@ class ReferenceData {
   String symptomLabel(String code) =>
       [...systemic, ...local].where((c) => c.code == code).map((c) => c.label).firstOrNull ??
       code;
+}
+
+
+const siteLabels = {'left_arm': 'Sol kol', 'right_arm': 'Sağ kol', 'sublingual': 'Dil altı'};
+const reactionCategoryLabels = {
+  'local_slit': 'Lokal (dil altı)',
+  'local_scit': 'Lokal (enjeksiyon yeri)',
+  'large_local': 'Büyük lokal',
+  'systemic': 'Sistemik',
+};
+const diagnosisLabels = {
+  'allergic_rhinitis': 'Alerjik rinit',
+  'asthma': 'Astım',
+  'allergic_conjunctivitis': 'Alerjik konjonktivit',
+  'atopic_dermatitis': 'Atopik dermatit',
+};
+
+/// Yaş, kilo/boy, tanılar
+class ClinicalProfile {
+  ClinicalProfile(this.j);
+  final Map<String, dynamic> j;
+  int? get age => j['age_years'] as int?;
+  List<String> get diagnoses => _ls(j['diagnoses']);
+  double? get weightKg => _f(j['weight_kg']);
+  double? get heightCm => _f(j['height_cm']);
+  double? get bmi => _f(j['bmi']);
+  DateTime? get measuredOn => _d(j['anthropometry_date']);
+  bool has(String dx) => diagnoses.contains(dx);
+}
+
+class Measurement {
+  Measurement(this.j);
+  final Map<String, dynamic> j;
+  String get id => j['id'] as String;
+  DateTime get date => _d(j['measured_on'])!;
+  String get kind => j['kind'] as String;
+  double get value => _f(j['value'])!;
+  String get source => j['source'] as String? ?? 'patient';
+  String? get note => j['note'] as String?;
+}
+
+/// Birleşik zaman çizelgesi (aylık)
+class TimelineMonth {
+  TimelineMonth(this.j);
+  final Map<String, dynamic> j;
+  String get month => j['month'] as String;
+  int get doses => j['doses'] as int? ?? 0;
+  double? get csms => _f(j['csms']);
+  double? get tnss => _f(j['tnss']);
+  double? get dms => _f(j['dms']);
+  int? get relieverPuffs => j['reliever_puffs'] as int?;
+  double? get asthmaControl => _f((j['asthma_control'] as Map?)?['value']);
+  String? get asthmaInstrument => (j['asthma_control'] as Map?)?['instrument'] as String?;
+  double? get fev1Pct => _f(j['fev1_pct']);
+  double? get feno => _f(j['feno']);
+  int get systemic => j['systemic'] as int? ?? 0;
+  int get local => j['local'] as int? ?? 0;
 }

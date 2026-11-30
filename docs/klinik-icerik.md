@@ -72,6 +72,38 @@ panelinden yüklenir (`instrument_texts`); `license_confirmed` ve `is_enabled` i
 VQLQ-T 17 yaş ve üzerine açıktır (Kazancıoğlu ve ark. 2025 çocuklarda VQLQ-T kullanmıştır,
 doi:10.1016/j.anai.2025.02.018 — yaş alt sınırı hekim kararıyla düşürülebilir).
 
+## Tanıya göre izlem
+
+Hastanın tanıları (alerjik rinit, astım, alerjik konjonktivit, atopik dermatit) ve kilo/boy
+"Tanılar ve ölçüler" ekranından girilir. Tanılar ölçek takvimini belirler: astım → GINA kontrol,
+ACT/c-ACT, ACQ-5, AQLQ/PAQLQ ve günlükte kurtarıcı puf sayısı; atopik dermatit → POEM, PO-SCORAD,
+ADCT, DLQI/CDLQI/IDQOL ve günlükte kaşıntı ve uyku kaybı NRS (HOME çekirdek ölçekleri). Alerjik
+konjonktivit için ayrı geçerlenmiş Türkçe hastalığa özgü ölçek bulunmadığından TOSS, göz VAS'ı ve
+RQLQ göz alanı izlenir. FEV1, FeNO, PEF, kan eozinofili ve total IgE hasta ya da hekim tarafından
+girilir.
+
+## SLIT uyumu
+
+Doz kayıtlarından son 30/90 günde doz alınan gün oranı ve kaydı olmayan günler hesaplanır.
+Ayrıca haftalık öz bildirim: "Son 7 günde kaç doz kaçırdın? 0/1/2/3/≥4" → uyum %=(7−kaçırılan)/7
+(≥4 için "%43 veya altı"); kaçırma nedenleri: unuttum, yan etki, seyahat/tatil, ilaç bitti, çocuk
+istemedi, aile istemedi, ekonomik neden, hastalık, astım kötüleşmesi, ağızda yara/diş tedavisi,
+hekim önerisi, fayda görmediğini düşünme, tat/kullanım güçlüğü, diğer (SLIT uyum literatüründe en
+sık bildirilen nedenler; ör. Kiel MA ve ark. JACI 2013;132:353-60). Aynı neden listesi doz
+kaydında "almadım/ertelendi" seçildiğinde de sorulur.
+
+## Lokal reaksiyon kaydı
+
+SCIT/VIT'te boyut sınıfı (yok, <2,5 cm, 2,5–10 cm, >10 cm = büyük lokal reaksiyon), kaşıntı,
+eritem, ödem, ağrı, başlangıç zamanı, süre ve en fazla 6 fotoğraf. SLIT'te lokal oral belirtiler
+ve yalnızca gastrointestinal belirtiler ayrı gruplanır.
+
+## Birleşik seyir grafiği
+
+X ekseni aylar; üstte AİT dozları, altında rinit skoru (CSMS), ilaç skoru (dMS), astım kontrolü
+(son ölçek değeri), kurtarıcı kullanımı, FEV1 (% beklenen), FeNO ve sistemik reaksiyonlar.
+Uygulamada Grafikler sekmesinde, hekim panelinde hasta sayfasında ve PDF raporda yer alır.
+
 ## Venom tedavisine özgü kayıtlar
 
 Bazal triptaz, tedavi öncesi en ağır reaksiyon derecesi, adrenalin otoenjektörü ve son kullanma

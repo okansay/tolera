@@ -108,6 +108,8 @@ def _timeline_chart(tl: dict, font: str):
                 continue
             h = (v / hi) * (ph - 4)
             if kind == "bar":
+                if v <= 0:
+                    continue
                 bw = min(step * 0.6, 0.6 * cm)
                 d.add(Rect(cx - bw / 2, y0 + 1, bw, max(h, 0.5), fillColor=colors.HexColor(color), strokeColor=None))
             else:
@@ -232,7 +234,7 @@ async def build_pdf_for_user(
         tl = await build_timeline(db, user_id, date_from, date_to)
         s.append(Paragraph("Birleşik seyir (aylık)", h2))
         s.append(_timeline_chart(tl, font))
-        rows = [["Ay", "AİT dozu", "CSMS", "TNSS", "dMS", "Kurtarıcı (puf/gün)", "Astım kontrol", "FEV1 %", "FeNO", "Sist. rx"]]
+        rows = [[Paragraph(x, small) for x in ("Ay", "AİT dozu", "CSMS", "TNSS", "dMS", "Kurtarıcı puf / gün", "Astım kontrol", "FEV1 %", "FeNO", "Sistemik rx")]]
         for m in tl["monthly"]:
             ac_ = m["asthma_control"]
             rows.append([m["month"], str(m["doses"]), _fmt(m["csms"]), _fmt(m["tnss"]), _fmt(m["dms"]),

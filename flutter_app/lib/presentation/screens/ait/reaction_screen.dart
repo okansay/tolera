@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_error.dart';
@@ -23,6 +24,14 @@ const _organLabels = {
   'other': 'Diğer',
 };
 
+const _giLocal = {'gi_upset_local', 'nausea_local', 'abdominal_pain_local'};
+const _shortLocal = {
+  'injection_itch': 'Kaşıntı',
+  'injection_redness': 'Eritem (kızarıklık)',
+  'injection_swelling': 'Ödem (şişlik)',
+  'injection_pain': 'Ağrı',
+};
+
 /// Yan etki bildirimi. Sistemik belirti işaretlenirse ekranın üstünde acil
 /// uyarı belirir; kayıttan sonra sunucunun WAO derecesine göre yönlendirme
 /// ekranı açılır.
@@ -43,6 +52,9 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
   bool _troublesome = false;
   bool _discontinued = false;
   final _size = TextEditingController();
+  String? _sizeClass;
+  double? _durationH;
+  final List<XFile> _photos = [];
   final _duration = TextEditingController();
   final _notes = TextEditingController();
   bool _saving = false;
@@ -51,6 +63,15 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
   void initState() {
     super.initState();
     _courseId = widget.courseId;
+  }
+
+  Future<void> _pick(ImageSource src) async {
+    try {
+      final f = await ImagePicker().pickImage(source: src, maxWidth: 2000, imageQuality: 82);
+      if (f != null) setState(() => _photos.add(f));
+    } catch (e) {
+      if (mounted) showSnack(context, 'Fotoğraf alınamadı.', error: true);
+    }
   }
 
   @override
@@ -62,8 +83,8 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
   }
 
   Future<void> _save() async {
-    if (_symptoms.isEmpty) {
-      showSnack(context, 'En az bir belirti seçin.', error: true);
+    if (_symptoms.isEmpty && (_sizeClass == null || _sizeClass == 'none')) {
+      showSnack(context, 'En az bir belirti ya da lokal reaksiyon boyutu seçin.', error: true);
       return;
     }
     setState(() => _saving = true);
@@ -74,14 +95,28 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
         'onset_minutes': _onset,
         'symptoms': _symptoms.toList(),
         'local_size_mm': int.tryParse(_size.text.trim()) != null ? int.parse(_size.text.trim()) * 10 : null,
-        'duration_hours': double.tryParse(_duration.text.replaceAll(',', '.')),
+        'local_size_class': _sizeClass,
+        'duration_hours': _durationH ?? double.tryParse(_duration.text.replaceAll(',', '.')),
         'troublesome': _troublesome,
         'treatments': _treatments.isEmpty ? ['none'] : _treatments.toList(),
         'led_to_discontinuation': _discontinued,
         'notes': _notes.text.trim().isEmpty ? null : _notes.text.trim(),
       });
+      var failed = 0;
+      for (final f in _photos) {
+        try {
+          final name = f.name.isNotEmpty ? f.name : 'foto.jpg';
+          final ext = name.split('.').last.toLowerCase();
+          final mime = {'png': 'image/png', 'webp': 'image/webp', 'heic': 'image/heic'}[ext] ?? 'image/jpeg';
+          await AitRepo.uploadReactionPhoto(r.id, await f.readAsBytes(), name, mime);
+        } catch (_) {
+          failed++;
+        }
+      }
       ref.invalidate(reactionsProvider);
+      ref.invalidate(coursesProvider);
       if (!mounted) return;
+      if (failed > 0) showSnack(context, '$failed fotoğraf yüklenemedi.', error: true);
       context.pushReplacement('/reaction/result', extra: r);
     } catch (e) {
       if (mounted) showSnack(context, apiErrorMessage(e, fallback: 'Kaydedilemedi.'), error: true);
@@ -139,20 +174,45 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
           loading: () => const LoadingBox(),
           error: (e, _) => ErrorBox(e, onRetry: () => ref.invalidate(referenceProvider)),
           data: (r) {
-            final local = r.local.where((s) => isScit ? s.code.startsWith('injection_') : !s.code.startsWith('injection_'));
+            final local = r.local.where((s) => isScit
+                ? s.code.startsWith('injection_')
+                : !s.code.startsWith('injection_') && !_giLocal.contains(s.code));
+            final gi = r.local.where((s) => _giLocal.contains(s.code));
             final byOrgan = <String, List<CodeLabel>>{};
             for (final s in r.systemic) {
               byOrgan.putIfAbsent(s.organ ?? 'other', () => []).add(s);
             }
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              SectionLabel(isScit ? 'Enjeksiyon yerinde' : 'Ağız içinde / dil altında'),
+              SectionLabel(isScit ? 'Lokal reaksiyon (enjeksiyon yerinde)' : 'Lokal oral reaksiyon (ağız içi / dil altı)'),
+              if (isScit) ...[
+                Text('Boyut (en geniş çap)', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                ChoiceRow<String>(
+                  options: {for (final x in r.localSizes) x.code: x.label},
+                  value: _sizeClass,
+                  onChanged: (v) => setState(() => _sizeClass = v),
+                ),
+                const SizedBox(height: 10),
+                Text('Belirtiler', style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+              ],
               MultiChoice(
-                options: {for (final s in local) s.code: s.label},
+                options: {for (final s in local) s.code: _shortLocal[s.code] ?? s.label},
                 selected: _symptoms,
                 onChanged: (s) => setState(() => _symptoms
                   ..clear()
                   ..addAll(s)),
               ),
+              if (!isScit) ...[
+                const SectionLabel('Gastrointestinal (yalnızca mide-bağırsak, başka belirti yoksa)'),
+                MultiChoice(
+                  options: {for (final s in gi) s.code: s.label},
+                  selected: _symptoms,
+                  onChanged: (s) => setState(() => _symptoms
+                    ..clear()
+                    ..addAll(s)),
+                ),
+              ],
               const SectionLabel('Vücudun başka yerlerinde'),
               for (final e in byOrgan.entries) ...[
                 Padding(
@@ -172,12 +232,42 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
             ]);
           },
         ),
-        if (isScit) ...[
-          const SectionLabel('Şişlik / kızarıklık çapı'),
-          AppTextField(label: 'En geniş çap (cm)', controller: _size, keyboardType: TextInputType.number, helperText: '10 cm üzeri "büyük lokal reaksiyon" sayılır'),
+        if (isScit && _sizeClass != null && _sizeClass != 'none') ...[
+          const SizedBox(height: 10),
+          AppTextField(label: 'Ölçebildiysen çap (cm, isteğe bağlı)', controller: _size, keyboardType: TextInputType.number),
         ],
         const SectionLabel('Ne kadar sürdü?'),
-        AppTextField(label: 'Süre (saat)', controller: _duration, keyboardType: const TextInputType.numberWithOptions(decimal: true), hint: 'ör. 0,5'),
+        ChoiceRow<double>(
+          options: {0.5: '< 1 saat', 3: '1–6 saat', 12: '6–24 saat', 36: '24–48 saat', 72: '> 48 saat'},
+          value: _durationH,
+          onChanged: (v) => setState(() => _durationH = v),
+        ),
+        const SectionLabel('Fotoğraf (isteğe bağlı)'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (i, f) in _photos.indexed)
+            InputChip(
+              avatar: const Icon(Icons.photo_outlined, size: 18),
+              label: Text('Fotoğraf ${i + 1}'),
+              onDeleted: () => setState(() => _photos.remove(f)),
+            ),
+          if (_photos.length < 6) ...[
+            ActionChip(
+              avatar: const Icon(Icons.photo_camera_outlined, size: 18),
+              label: const Text('Çek'),
+              onPressed: () => _pick(ImageSource.camera),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.photo_library_outlined, size: 18),
+              label: const Text('Galeriden'),
+              onPressed: () => _pick(ImageSource.gallery),
+            ),
+          ],
+        ]),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text('Şişlik/kızarıklığın yanına bir cetvel ya da madeni para koyarak çekersen hekimin boyutu daha iyi değerlendirir. '
+              'Fotoğraflar yalnızca hekim raporunda görünür.', style: AppTextStyles.caption),
+        ),
         const SectionLabel('Ne yapıldı?'),
         MultiChoice(
           options: const {

@@ -584,3 +584,50 @@ async def reaction_photo(
     audit(db, admin, "photo_view", request, "user", ph.user_id)
     return FileResponse(Path(settings.upload_dir) / ph.path, media_type=ph.content_type,
                         headers={"Cache-Control": "private, no-store"})
+
+
+class VideoIn(BaseModel):
+    url: str = Field(min_length=8, max_length=500, pattern=r"^https://")
+    title: str | None = Field(default=None, max_length=200)
+    source: str | None = Field(default=None, max_length=200)
+
+
+@router.get("/education")
+async def list_education(_: AdminUser = Depends(current_admin), db: AsyncSession = Depends(get_db)) -> dict:
+    from app.api.v1.education import TOPICS
+    from app.db.models.ait import EducationVideo
+    rows = {r.topic: r for r in (await db.execute(select(EducationVideo))).scalars()}
+    return {"topics": [{"topic": t, "url": rows[t].url if t in rows else None,
+                        "title": rows[t].title if t in rows else None,
+                        "source": rows[t].source if t in rows else None} for t in TOPICS]}
+
+
+@router.put("/education/{topic}")
+async def put_education(
+    topic: str, payload: VideoIn, request: Request,
+    admin: AdminUser = Depends(require_super), db: AsyncSession = Depends(get_db),
+) -> dict:
+    from app.api.v1.education import TOPICS
+    from app.db.models.ait import EducationVideo
+    if topic not in TOPICS:
+        raise HTTPException(404, "Konu bulunamadı")
+    v = await db.get(EducationVideo, topic)
+    if not v:
+        v = EducationVideo(topic=topic, url=payload.url)
+        db.add(v)
+    v.url, v.title, v.source = payload.url, payload.title, payload.source
+    audit(db, admin, "education_video", request, "topic", topic)
+    return {"ok": True}
+
+
+@router.delete("/education/{topic}", status_code=204, response_model=None)
+async def delete_education(
+    topic: str, request: Request,
+    admin: AdminUser = Depends(require_super), db: AsyncSession = Depends(get_db),
+) -> Response:
+    from app.db.models.ait import EducationVideo
+    v = await db.get(EducationVideo, topic)
+    if v:
+        await db.delete(v)
+        audit(db, admin, "education_video_delete", request, "topic", topic)
+    return Response(status_code=204)

@@ -31,6 +31,18 @@ class MoreScreen extends ConsumerWidget {
                     child: Column(
                       children: [
                         _Row(
+                          icon: AppIcons.user,
+                          color: AppColors.brand,
+                          label: 'Tanılar, kilo/boy ve ölçümler',
+                          onTap: () => context.push('/clinical'),
+                        ),
+                        _Row(
+                          icon: AppIcons.book,
+                          color: const Color(0xFF2563EB),
+                          label: 'Eğitim ve acil eylem planları',
+                          onTap: () => context.push('/education'),
+                        ),
+                        _Row(
                           icon: AppIcons.heart,
                           color: AppColors.rose,
                           label: 'Ölçekler (kontrol, hayat kalitesi)',

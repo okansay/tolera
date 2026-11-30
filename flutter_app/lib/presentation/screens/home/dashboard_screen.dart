@@ -116,6 +116,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   @override
   Widget build(BuildContext context) {
     ref.listen(profileProvider, (_, next) => _maybeAskConsent(next.valueOrNull));
+    ref.listen<AsyncValue<List<AitCourse>>>(coursesProvider, (_, next) {
+      final list = next.valueOrNull;
+      if (list == null) return;
+      final act = list.where((c) => c.isActive);
+      NotificationService.syncCourseReminders(
+        injections: [for (final c in act.where((c) => c.isScit && c.nextDoseDue != null)) (c.title, c.nextDoseDue!)],
+        aaiExpiry: [for (final c in act.where((c) => c.autoinjectorExpiry != null)) c.autoinjectorExpiry!],
+      );
+    });
     // Ölçek takvimi geldikçe telefondaki yerel hatırlatmaları güncelle
     ref.listen<AsyncValue<List<ScheduleItem>>>(questionnaireScheduleProvider, (_, next) {
       final list = next.valueOrNull;

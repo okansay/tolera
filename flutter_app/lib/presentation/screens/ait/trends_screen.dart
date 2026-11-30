@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
+import '../../widgets/ait/timeline_chart.dart';
 import '../../widgets/ait/ait_widgets.dart';
 import '../../widgets/common/app_card.dart';
 import '../../widgets/common/app_segmented.dart';
@@ -62,6 +63,23 @@ class TrendsScreen extends ConsumerWidget {
                     _Stat('VAS ≥50', '${s.vasUncontrolledDays}', '/ ${s.vasDays} gün'),
                   ]),
                 ]),
+              ),
+              const SectionLabel('Birleşik seyir (aylık)'),
+              AppCard(
+                child: Consumer(builder: (context, ref, _) {
+                  final tl = ref.watch(timelineProvider(days >= 365 ? 12 : (days >= 90 ? 6 : 3)));
+                  return tl.when(
+                    loading: () => const SizedBox(height: 120, child: LoadingBox()),
+                    error: (e, _) => ErrorBox(e),
+                    data: (m) => TimelinePanels(months: m),
+                  );
+                }),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text('Üstte immünoterapi dozları; altında rinit skoru, ilaç skoru, astım kontrolü, kurtarıcı kullanımı, '
+                    'FEV1, FeNO ve sistemik reaksiyonlar aynı zaman ekseninde. Ölçümleri Daha › Tanılar ve ölçümler bölümünden ekleyebilirsin.',
+                    style: AppTextStyles.caption),
               ),
               const SectionLabel('Günlük CSMS (0–6)'),
               AppCard(

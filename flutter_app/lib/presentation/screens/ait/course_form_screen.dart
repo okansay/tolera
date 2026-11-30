@@ -9,7 +9,6 @@ import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
 import '../../widgets/ait/ait_widgets.dart';
 import '../../widgets/common/app_button.dart';
-import '../../widgets/common/app_card.dart';
 import '../../widgets/common/app_text_field.dart';
 
 /// Tedavi ekleme / düzenleme. Venom seçilirse yol SCIT'e sabitlenir ve
@@ -30,6 +29,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
   String _phase = 'buildup';
   DateTime _start = DateTime.now();
   DateTime? _maintStart;
+  DateTime? _firstDose;
   DateTime? _plannedEnd;
   DateTime? _aiExpiry;
   bool? _hasAi;
@@ -59,6 +59,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       _start = c.startDate;
       _maintStart = DateTime.tryParse(c.j['maintenance_start_date'] as String? ?? '');
       _plannedEnd = c.plannedEndDate;
+      _firstDose = c.firstDoseDate;
       _aiExpiry = c.autoinjectorExpiry;
       _hasAi = c.hasAutoinjector;
       _hasAsthma = c.j['has_asthma'] as bool?;
@@ -102,6 +103,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       'phase': _phase,
       if (widget.existing == null) 'start_date': isoDate(_start),
       'maintenance_start_date': _maintStart == null ? null : isoDate(_maintStart!),
+      'first_dose_date': _firstDose == null ? null : isoDate(_firstDose!),
       if (_plannedEnd != null) 'planned_end_date': isoDate(_plannedEnd!),
       'maintenance_interval_days': int.tryParse(_interval.text.trim()),
       'maintenance_dose': t(_maintDose),
@@ -177,11 +179,15 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
           onChanged: (v) => setState(() => _protocol = v),
         ),
         const SizedBox(height: 10),
+        Text('Mevcut faz', style: AppTextStyles.bodyBold),
+        const SizedBox(height: 6),
         ChoiceRow<String>(options: phaseLabels, value: _phase, onChanged: (v) => setState(() => _phase = v)),
         const SectionLabel('Tarihler'),
-        _DateRow(label: 'Başlangıç', value: _start, enabled: !editing, onPick: (d) => setState(() => _start = d)),
-        _DateRow(label: 'İdameye geçiş', value: _maintStart, onPick: (d) => setState(() => _maintStart = d)),
-        _DateRow(
+        DateField(label: 'Başlangıç', value: _start, enabled: !editing, onPick: (d) => setState(() => _start = d)),
+        DateField(label: 'İlk doz tarihi', value: _firstDose, hint: 'Başlangıçla aynıysa boş bırak',
+            onPick: (d) => setState(() => _firstDose = d)),
+        DateField(label: 'İdameye geçiş', value: _maintStart, onPick: (d) => setState(() => _maintStart = d)),
+        DateField(
           label: 'Planlanan bitiş',
           value: _plannedEnd,
           hint: _isVenom ? 'Boş bırakılırsa 5 yıl' : 'Boş bırakılırsa 3 yıl',
@@ -192,8 +198,11 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
           AppTextField(label: 'İdame enjeksiyon aralığı (gün)', controller: _interval, keyboardType: TextInputType.number, hint: 'ör. 28'),
           const SizedBox(height: 10),
           AppTextField(label: 'İdame dozu', controller: _maintDose, hint: _isVenom ? 'ör. 100 µg' : 'ör. 0,5 mL'),
-        ] else
+        ] else ...[
+          AppTextField(label: 'Günlük doz', controller: _maintDose, hint: _route == 'slit_tablet' ? 'ör. 1 tablet' : 'ör. 4 damla / 2 puf'),
+          const SizedBox(height: 10),
           AppTextField(label: 'Günlük doz saati', controller: _dailyTime, hint: 'ör. 08:00', helperText: 'Bu saatte hatırlatma gönderilir'),
+        ],
         if (!_isVenom) ...[
           const SizedBox(height: 14),
           Text('Hekimin sende astım da olduğunu söyledi mi?', style: AppTextStyles.bodyBold),
@@ -215,7 +224,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
           const SizedBox(height: 6),
           ChoiceRow<bool>(options: const {true: 'Var', false: 'Yok'}, value: _hasAi, onChanged: (v) => setState(() => _hasAi = v)),
           if (_hasAi == true)
-            _DateRow(label: 'Otoenjektör son kullanma', value: _aiExpiry, onPick: (d) => setState(() => _aiExpiry = d)),
+            DateField(label: 'Otoenjektör son kullanma', value: _aiExpiry, onPick: (d) => setState(() => _aiExpiry = d)),
         ],
         const SectionLabel('Hekim'),
         AppTextField(label: 'Reçete eden hekim', controller: _prescriber),
@@ -250,32 +259,4 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
       ],
     );
   }
-}
-
-class _DateRow extends StatelessWidget {
-  const _DateRow({required this.label, required this.value, required this.onPick, this.hint, this.enabled = true});
-  final String label;
-  final DateTime? value;
-  final ValueChanged<DateTime> onPick;
-  final String? hint;
-  final bool enabled;
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: AppCard(
-          padding: 14,
-          onTap: enabled
-              ? () async {
-                  final d = await pickDate(context, value ?? DateTime.now());
-                  if (d != null) onPick(d);
-                }
-              : null,
-          child: Row(children: [
-            Expanded(child: Text(label, style: AppTextStyles.body)),
-            Text(value == null ? (hint ?? 'Seç') : trDate(value!),
-                style: AppTextStyles.bodyBold.copyWith(color: value == null ? AppColors.ink3 : AppColors.ink)),
-            if (enabled) const Icon(Icons.chevron_right_rounded, color: AppColors.ink3),
-          ]),
-        ),
-      );
 }

@@ -90,7 +90,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               _Row(
                                 label: 'Günlük takip',
-                                sub: 'Her gün 09:00 — doz ve günlük kaydı',
+                                sub: 'Her gün 09:00; enjeksiyon randevusu ve otoenjektör SKT uyarıları',
                                 value: p.dailyCheckin,
                                 onChanged: (v) =>
                                     _set(NotifPrefKey.dailyCheckin, v),

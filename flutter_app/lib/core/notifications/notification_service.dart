@@ -930,6 +930,46 @@ class NotificationService {
     }
   }
 
+  // ── Tedavi hatırlatmaları: SCIT/VIT randevusu, otoenjektör SKT ───────
+  // Kimlik aralığı [90300, 90340)
+  static const int _idCourseBase = 90300;
+
+  /// [injections]: (tedavi adı, sonraki enjeksiyon tarihi); [aaiExpiry]: otoenjektör SKT listesi.
+  static Future<void> syncCourseReminders({
+    required List<(String, DateTime)> injections,
+    required List<DateTime> aaiExpiry,
+  }) async {
+    if (!ready || kIsWeb) return;
+    for (var i = 0; i < 40; i++) {
+      try {
+        await _local.cancel(_idCourseBase + i);
+      } catch (_) {}
+    }
+    final prefs = await readPrefs();
+    if (!prefs.dailyCheckin) return;
+    final now = tz.TZDateTime.now(tz.local);
+    var id = _idCourseBase;
+    for (final (name, d) in injections.take(8)) {
+      final dayBefore = tz.TZDateTime(tz.local, d.year, d.month, d.day, 19).subtract(const Duration(days: 1));
+      final sameDay = tz.TZDateTime(tz.local, d.year, d.month, d.day, 9);
+      if (dayBefore.isAfter(now)) {
+        await _scheduleOnce(id++, dayBefore, 'Yarın immünoterapi enjeksiyonu 💉',
+            '$name — randevunu kontrol et. Ateşin, enfeksiyonun ya da astım kötüleşmen varsa önce hekimine haber ver.');
+      }
+      if (sameDay.isAfter(now)) {
+        await _scheduleOnce(id++, sameDay, 'Bugün enjeksiyon günü 💉',
+            '$name — enjeksiyon sonrası 30 dakika klinikte beklemeyi unutma.');
+      }
+    }
+    for (final d in aaiExpiry.take(4)) {
+      final warn = tz.TZDateTime(tz.local, d.year, d.month, d.day, 10).subtract(const Duration(days: 30));
+      if (warn.isAfter(now)) {
+        await _scheduleOnce(id++, warn, 'Otoenjektör son kullanma tarihi yaklaşıyor',
+            'Adrenalin otoenjektörünün SKT\'sine 30 gün kaldı; yenisini temin et.');
+      }
+    }
+  }
+
   static Future<void> _scheduleOnce(int id, tz.TZDateTime at, String title, String body) async {
     try {
       await _local.zonedSchedule(

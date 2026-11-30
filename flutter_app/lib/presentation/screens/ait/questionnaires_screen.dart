@@ -126,9 +126,12 @@ class QuestionnaireFormScreen extends ConsumerStatefulWidget {
 
 class _QuestionnaireFormScreenState extends ConsumerState<QuestionnaireFormScreen> {
   final Map<String, double> _answers = {};
+  final Map<String, Set<String>> _multi = {};
   bool _saving = false;
 
   bool _visible(Map<String, dynamic> it) {
+    final gt = it['show_if_gt'];
+    if (gt is Map && !gt.entries.every((e) => (_answers[e.key] ?? -1) > (e.value as num).toDouble())) return false;
     final cond = it['show_if'];
     if (cond is! Map) return true;
     return cond.entries.every((e) => _answers[e.key] == (e.value as num).toDouble());
@@ -139,13 +142,19 @@ class _QuestionnaireFormScreenState extends ConsumerState<QuestionnaireFormScree
   Future<void> _submit(Instrument inst) async {
     final vis = _visibleItems(inst);
     _answers.removeWhere((k, _) => !vis.any((it) => it['id'] == k));
-    if (vis.any((it) => !_answers.containsKey(it['id']))) {
+    if (vis.any((it) => it['type'] != 'multi' && !_answers.containsKey(it['id']))) {
       showSnack(context, 'Lütfen tüm soruları yanıtlayın.', error: true);
       return;
     }
     setState(() => _saving = true);
     try {
-      final r = await AitRepo.submitQuestionnaire({'instrument': inst.code, 'answers': _answers});
+      final r = await AitRepo.submitQuestionnaire({
+        'instrument': inst.code,
+        'answers': <String, Object>{
+          ..._answers,
+          for (final it in vis.where((it) => it['type'] == 'multi')) it['id'] as String: (_multi[it['id']] ?? <String>{}).toList(),
+        },
+      });
       ref.invalidate(catalogProvider);
       ref.invalidate(responsesProvider);
       ref.invalidate(questionnaireScheduleProvider);
@@ -183,7 +192,7 @@ class _QuestionnaireFormScreenState extends ConsumerState<QuestionnaireFormScree
         bottom: AppButton(
           label: _saving
               ? 'Gönderiliyor…'
-              : 'Gönder (${_visibleItems(i).where((it) => _answers.containsKey(it['id'])).length}/${_visibleItems(i).length})',
+              : 'Gönder (${_visibleItems(i).where((it) => it['type'] != 'multi' && _answers.containsKey(it['id'])).length}/${_visibleItems(i).where((it) => it['type'] != 'multi').length})',
           full: true,
           onPressed: _saving ? null : () => _submit(i),
         ),
@@ -208,7 +217,13 @@ class _QuestionnaireFormScreenState extends ConsumerState<QuestionnaireFormScree
     final max = (it['max'] as num?)?.toDouble() ?? i.scaleMax.toDouble();
     final itemOpts = (it['options'] as List?)?.cast<Map>();
     Widget input;
-    if (it['type'] == 'number') {
+    if (it['type'] == 'multi') {
+      input = MultiChoice(
+        options: {for (final o in (it['options'] as List).cast<Map>()) o['value'] as String: o['label'] as String},
+        selected: _multi[id] ?? <String>{},
+        onChanged: (v) => setState(() => _multi[id] = v),
+      );
+    } else if (it['type'] == 'number') {
       input = TextFormField(
         initialValue: _answers[id]?.toStringAsFixed(0),
         keyboardType: TextInputType.number,

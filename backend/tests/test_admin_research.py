@@ -125,6 +125,13 @@ async def test_full_research_flow(client: AsyncClient) -> None:
     assert len(tl["months"]) == 12 and tl["measurements"]["feno"][0]["source"] == "clinic"
     mid = r.json()["id"]
     assert (await client.delete(f"{A}/measurements/{mid}", headers=sup)).status_code == 204
+    r = await client.put(f"{A}/education/autoinjector", headers=sup,
+                         json={"url": "https://example.org/v.mp4", "title": "Otoenjektör"})
+    assert r.status_code == 200
+    assert (await client.put(f"{A}/education/x", headers=sup, json={"url": "https://e.org/a"})).status_code == 404
+    assert (await client.put(f"{A}/education/ait", headers=sup, json={"url": "http://e.org/a"})).status_code == 422
+    vids = (await client.get("/api/v1/education/videos")).json()
+    assert vids["autoinjector"]["title"] == "Otoenjektör"
     r = await client.patch(f"{A}/reactions/{rx['id']}", headers=sup, json={"wao_systemic_grade": 1, "confirmed": True})
     assert r.status_code == 200
     det = (await client.get(f"{A}/patients/{ece['user_id']}", headers=sup)).json()

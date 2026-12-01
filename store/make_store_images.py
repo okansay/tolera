@@ -88,7 +88,7 @@ def compose(raw, title, sub, W, H):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for sub_dir, (W, H) in {"ios_6_9": (1290, 2796), "ios_6_5": (1284, 2778), "android_phone": (1080, 1920)}.items():
+    for sub_dir, (W, H) in {"ios_6_9": (1290, 2796), "ios_6_3": (1206, 2622), "android_phone": (1080, 1920)}.items():
         (OUT / sub_dir).mkdir(exist_ok=True)
         for i, (name, title, sub) in enumerate(SHOTS, 1):
             raw = Image.open(RAW / f"{name}.png")

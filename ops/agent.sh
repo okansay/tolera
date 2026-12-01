@@ -11,6 +11,9 @@ mkdir -p "$STATE"
 exec 9>"$STATE/agent.lock"
 flock -n 9 || exit 0
 
+# Test APK'sı (GitHub Release) değiştiyse /indir/ altına al — kod değişikliğinden bağımsız
+[ -x "$APP_DIR/ops/sync-apk.sh" ] && timeout 400 "$APP_DIR/ops/sync-apk.sh" || true
+
 git -C "$APP_DIR" fetch -q origin main || exit 0
 remote_main=$(git -C "$APP_DIR" rev-parse origin/main)
 

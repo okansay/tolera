@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AiTakip — Uygulamayı indir</title>
+  <link rel="icon" href="/favicon.png">
+  <style>
+    :root { --brand:#0F766E; --amber:#E39B0B; --ink:#1F2433; --ink2:#4A4F5E; --bg:#FAF8F5; --line:#EAEAEF; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width:560px; margin:0 auto; padding:28px 20px 48px; }
+    .logo { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+    .logo img { width:64px; height:64px; border-radius:16px; }
+    .wm { font-weight:800; font-size:30px; color:var(--brand); letter-spacing:-.5px; }
+    .wm em { color:var(--amber); font-style:normal; font-size:1.18em; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; margin:14px 0; }
+    h2 { font-size:18px; margin:0 0 8px; }
+    .btn { display:block; text-align:center; background:var(--brand); color:#fff; text-decoration:none; font-weight:700;
+           padding:15px; border-radius:12px; font-size:17px; margin:10px 0 6px; }
+    .btn.ghost { background:#fff; color:var(--brand); border:2px solid var(--brand); }
+    ol { padding-left:20px; color:var(--ink2); line-height:1.55; } li { margin:4px 0; }
+    .muted { color:var(--ink2); font-size:13px; }
+    .warn { background:#FCF1DD; border-color:#F2D9A8; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="logo"><img src="/icons/Icon-192.png" alt=""><div class="wm">Ai<em>T</em>akip</div></div>
+  <p class="muted">Alerjen immünoterapisi (alerji aşısı) takip uygulaması — test sürümü</p>
+
+  <div class="card">
+    <h2>Android</h2>
+    <a class="btn" id="apk" href="/indir/aitakip.apk">APK'yı indir</a>
+    <div class="muted" id="ver">Sürüm bilgisi yükleniyor…</div>
+    <ol>
+      <li>İndirme bitince bildirime ya da dosyaya dokun.</li>
+      <li>"Bilinmeyen uygulamalar" uyarısı çıkarsa <b>Ayarlar → Bu kaynağa izin ver</b> de (Chrome ya da Dosyalar için).</li>
+      <li><b>Yükle</b>'ye dokun. Play Protect uyarı verirse <b>Yine de yükle</b>'yi seç (mağaza dışı test sürümü olduğu için).</li>
+      <li>Yeni sürüm çıktığında aynı bağlantıdan indirip üzerine kurabilirsin; verilerin silinmez.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>iPhone</h2>
+    <p class="muted" style="margin-top:0">iOS test sürümü App Store/TestFlight onayı gerektirir. O zamana kadar web sürümünü uygulama gibi kullanabilirsin:</p>
+    <a class="btn ghost" href="/">Web uygulamasını aç</a>
+    <ol>
+      <li>Bağlantıyı <b>Safari</b>'de aç.</li>
+      <li>Alttaki <b>Paylaş</b> düğmesine, sonra <b>Ana Ekrana Ekle</b>'ye dokun.</li>
+    </ol>
+  </div>
+
+  <div class="card warn">
+    <p class="muted" style="margin:0">Bu bir test sürümüdür; hatırlatmalar telefonda yerel bildirimle çalışır. İlk açılışta bildirim iznini ver.
+    Sorun ve öneriler: <a href="mailto:okandolu@gmail.com?subject=AiTakip%20test">okandolu@gmail.com</a></p>
+  </div>
+</main>
+<script>
+  fetch('/indir/aitakip.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
+    const el = document.getElementById('ver');
+    if (!j) { el.textContent = 'APK hazırlanıyor; birkaç dakika sonra sayfayı yenile.'; return; }
+    const d = new Date(j.built_at);
+    el.textContent = `Sürüm ${j.version} (derleme ${j.build}) · ${d.toLocaleString('tr-TR')} · ${(j.size/1048576).toFixed(1)} MB`;
+  }).catch(() => {});
+</script>
+</body>
+</html>

@@ -76,3 +76,73 @@ jobs:
           git add -A
           git commit -q -m "web build ${GITHUB_SHA}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" web-dist
+
+  android:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: gate
+        run: if [ -f flutter_app/.tolera-ready ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          flutter-version: "3.41.9"
+          channel: stable
+          cache: true
+      # Test dağıtımı için kalıcı imza anahtarı: ilk çalıştırmada üretilir ve önbellekte
+      # tutulur; böylece yeni APK eski kurulumun üzerine güncellenebilir.
+      # (Mağaza yayını için ayrı yükleme anahtarı kullanılacak.)
+      - name: Test imza anahtarını geri yükle
+        if: steps.gate.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.aitakip-keystore
+          key: aitakip-test-keystore-v1
+      - name: İmza yapılandırması
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          mkdir -p ~/.aitakip-keystore
+          if [ ! -f ~/.aitakip-keystore/test.jks ]; then
+            PASS=$(openssl rand -hex 16)
+            echo "$PASS" > ~/.aitakip-keystore/pass
+            keytool -genkeypair -v -keystore ~/.aitakip-keystore/test.jks -alias aitakip \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=AiTakip Test, O=turkpediatri, C=TR" > /dev/null
+          fi
+          PASS=$(cat ~/.aitakip-keystore/pass)
+          cat > flutter_app/android/key.properties <<EOT
+          storeFile=$HOME/.aitakip-keystore/test.jks
+          storePassword=$PASS
+          keyAlias=aitakip
+          keyPassword=$PASS
+          EOT
+          sed -i 's/^ *//' flutter_app/android/key.properties
+      - name: APK derle
+        if: steps.gate.outputs.ready == 'true'
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter build apk --release --build-number=${{ github.run_number }} \
+            --dart-define=API_BASE_URL=https://ait.turkpediatri.com
+          cp build/app/outputs/flutter-apk/app-release.apk ../aitakip.apk
+          VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          printf '{"version":"%s","build":%s,"commit":"%s","built_at":"%s","size":%s}\n' \
+            "$VER" "${{ github.run_number }}" "${GITHUB_SHA::7}" "$(date -u +%FT%TZ)" "$(stat -c%s ../aitakip.apk)" > ../aitakip.json
+      - name: Release'e yükle
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view android-latest >/dev/null 2>&1 || \
+            gh release create android-latest --prerelease --title "AiTakip Android (test)" \
+              --notes "Her main güncellemesinde otomatik derlenen test APK'sı."
+          gh release upload android-latest aitakip.apk aitakip.json --clobber

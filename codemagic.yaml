@@ -52,11 +52,17 @@ workflows:
           BUILD_NUM=$((100 + ${BUILD_NUMBER:-0}))
           echo "Derleniyor ${BUILD_NAME} (${BUILD_NUM})"
           sed -i '' '/VERSIONING_SYSTEM = "apple-generic"/d' ios/Runner.xcodeproj/project.pbxproj
-          flutter build ipa --release \
+          if ! flutter build ipa --release \
             --build-name="$BUILD_NAME" \
             --build-number="$BUILD_NUM" \
             --dart-define=API_BASE_URL=https://ait.turkpediatri.com \
-            --export-options-plist=/Users/builder/export_options.plist
+            --export-options-plist=/Users/builder/export_options.plist; then
+            echo "==== xcodebuild hataları ===="
+            grep -h -E "error:|❌|fatal" /tmp/xcodebuild_logs/*.log 2>/dev/null | grep -v "Target Integrity" | head -60 || true
+            echo "==== xcodebuild log sonu ===="
+            for f in /tmp/xcodebuild_logs/*.log; do tail -60 "$f"; done
+            exit 1
+          fi
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log

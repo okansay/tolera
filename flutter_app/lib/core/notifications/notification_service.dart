@@ -1,8 +1,6 @@
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -11,8 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../constants/api_constants.dart';
-import '../network/dio_client.dart';
 import '../platform/lock_screen.dart';
 
 /// Notification setup — local-first, FCM-optional.
@@ -174,21 +170,6 @@ class NotificationService {
     } catch (e, st) {
       lastError = 'init: $e';
       if (kDebugMode) debugPrint('Local notif init failed: $e\n$st');
-    }
-
-    // ── Firebase layer (best-effort) ─────────────────────────────────────
-    try {
-      await Firebase.initializeApp();
-      FirebaseMessaging.onMessage.listen(_onForegroundMessage);
-      _firebaseReady = true;
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint(
-          'Firebase init skipped — server-pushed notifications disabled. '
-          'Run `flutterfire configure` and add google-services.json to enable. '
-          '($e)',
-        );
-      }
     }
   }
 
@@ -409,7 +390,7 @@ class NotificationService {
           importance: Importance.max,
           priority: Priority.max,
           category: AndroidNotificationCategory.alarm,
-          fullScreenIntent: true,
+          fullScreenIntent: false,
           audioAttributesUsage: AudioAttributesUsage.alarm,
           sound: _alarmSound,
           vibrationPattern: _alarmVibration,
@@ -1220,81 +1201,9 @@ class NotificationService {
     return scheduled;
   }
 
-  // ── FCM (server-pushed) ───────────────────────────────────────────────
-  /// Call after login. Pushes the FCM token to the backend so the user's
-  /// medication reminders / ACT nudges get delivered to this device.
-  /// No-ops cleanly when Firebase isn't configured.
-  static Future<void> registerToken() async {
-    if (!_firebaseReady || kIsWeb) return;
-
-    String? token;
-    try {
-      token = await FirebaseMessaging.instance.getToken();
-    } catch (e) {
-      if (kDebugMode) debugPrint('FCM getToken failed: $e');
-      return;
-    }
-    if (token == null) return;
-
-    final platform = Platform.isIOS ? 'ios' : 'android';
-    try {
-      await DioClient.instance.post(
-        ApiConstants.pushToken,
-        data: {'token': token, 'platform': platform},
-      );
-    } catch (e) {
-      if (kDebugMode) debugPrint('Token registration failed: $e');
-    }
-
-    FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
-      try {
-        await DioClient.instance.post(
-          ApiConstants.pushToken,
-          data: {'token': newToken, 'platform': platform},
-        );
-      } catch (_) {}
-    });
-  }
-
-  /// Call before logout so the backend stops targeting this device.
-  static Future<void> unregisterToken() async {
-    if (!_firebaseReady || kIsWeb) return;
-    try {
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token == null) return;
-      await DioClient.instance.delete(
-        ApiConstants.pushToken,
-        data: {'token': token},
-      );
-    } catch (_) {}
-  }
-
-  static Future<void> _onForegroundMessage(RemoteMessage message) async {
-    final notif = message.notification;
-    if (notif == null) return;
-    await _local.show(
-      notif.hashCode,
-      notif.title,
-      notif.body,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'tolera_default',
-          'AiTakip bildirimleri',
-          channelDescription:
-              'Doz, günlük kayıt ve ilaç hatırlatmaları.',
-          importance: Importance.high,
-          priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
-        ),
-        iOS: DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
-          presentSound: true,
-        ),
-      ),
-      payload: message.data.isNotEmpty ? message.data.toString() : null,
-    );
-  }
+  // Sunucu push'u (FCM) şimdilik kullanılmıyor; hatırlatmalar yerel bildirimle.
+  static Future<void> registerToken() async {}
+  static Future<void> unregisterToken() async {}
 }
 
 /// Snapshot returned by [NotificationService.diagnose]. Plain data —

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
 import '../../widgets/ait/ait_widgets.dart';
@@ -24,6 +26,7 @@ class QuestionnairesScreen extends ConsumerWidget {
     return AitPage(
       title: 'Ölçekler',
       subtitle: 'Kontrol ve hayat kalitesi değerlendirmeleri',
+      refs: ScreenRefs.questionnaires,
       children: [
         cat.when(
           loading: () => const LoadingBox(),
@@ -103,6 +106,16 @@ class _InstrumentTile extends StatelessWidget {
                       fontWeight: due ? FontWeight.w700 : null)),
               if (i.frequency.isNotEmpty)
                 Text('Sıklık: ${i.frequency} · dönem: ${i.recall}', style: AppTextStyles.caption),
+              if (i.referenceUrl != null)
+                InkWell(
+                  onTap: () => launchUrl(Uri.parse(i.referenceUrl!), mode: LaunchMode.externalApplication),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text('Kaynak: ${i.reference} ↗',
+                        style: AppTextStyles.caption.copyWith(
+                            color: AppColors.brand, decoration: TextDecoration.underline)),
+                  ),
+                ),
             ]),
           ),
           if (i.available)
@@ -189,6 +202,11 @@ class _QuestionnaireFormScreenState extends ConsumerState<QuestionnaireFormScree
       data: (i) => AitPage(
         title: i.shortName,
         subtitle: i.title ?? i.name,
+        refs: const [],
+        extraRefs: [
+          if (i.referenceUrl != null) ('${i.shortName}: ${i.reference}', i.referenceUrl!),
+          if (i.turkishValidationUrl != null) ('Türkçe geçerlilik: ${i.turkishValidation ?? ''}', i.turkishValidationUrl!),
+        ],
         bottom: AppButton(
           label: _saving
               ? 'Gönderiliyor…'
@@ -203,9 +221,10 @@ class _QuestionnaireFormScreenState extends ConsumerState<QuestionnaireFormScree
             child: Text('Dönem: ${i.recall}', style: AppTextStyles.caption),
           ),
           for (final (n, it) in _visibleItems(i).indexed) _item(i, it, n),
-          const SizedBox(height: 12),
-          Text('Kaynak: ${i.reference}${i.turkishValidation != null ? '\nTürkçe geçerlilik: ${i.turkishValidation}' : ''}',
-              style: AppTextStyles.caption),
+          if (i.referenceUrl == null) ...[
+            const SizedBox(height: 12),
+            Text('Kaynak: ${i.reference}', style: AppTextStyles.caption),
+          ],
         ],
       ),
     );

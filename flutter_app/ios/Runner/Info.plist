@@ -15,7 +15,7 @@
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
 		<key>CFBundleName</key>
-		<string>tolera</string>
+		<string>AiTakip</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>
@@ -56,8 +56,6 @@
 		<key>UISupportedInterfaceOrientations</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>
-			<string>UIInterfaceOrientationLandscapeLeft</string>
-			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>UISupportedInterfaceOrientations~ipad</key>
 		<array>
@@ -71,20 +69,11 @@
 	     usage description string causes an automatic rejection. -->
 		<!-- image_picker (profile photo from camera / gallery) -->
 		<key>NSCameraUsageDescription</key>
-		<string>Profil fotoğrafı çekebilmek için kameranıza erişmemize izin verin.</string>
+		<string>Yan etki kaydına (ör. enjeksiyon yerindeki şişlik) fotoğraf ekleyebilmeniz için kamera erişimi gerekir. Fotoğraf yalnızca siz eklediğinizde çekilir.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Profil fotoğrafı seçebilmek için fotoğraf galerinize erişmemize izin verin.</string>
+		<string>Yan etki kaydına galeriden fotoğraf ekleyebilmeniz için fotoğraf erişimi gerekir. Yalnızca seçtiğiniz fotoğraf kullanılır.</string>
 		<key>NSPhotoLibraryAddUsageDescription</key>
-		<string>Raporlarınızı fotoğraf galerinize kaydedebilmek için izin verin.</string>
-		<!-- flutter_local_notifications + firebase_messaging
-	     Permission prompt itself is runtime (UNUserNotificationCenter);
-	     no plist string is strictly required, but iOS shows the app name
-	     in the prompt. Keeping background-modes for FCM data messages. -->
-		<key>UIBackgroundModes</key>
-		<array>
-			<string>fetch</string>
-			<string>remote-notification</string>
-		</array>
+		<string>Raporlarınızı ve görsellerinizi fotoğraf galerinize kaydedebilmek için izin verin.</string>
 		<!-- url_launcher: lets the app open external schemes (mailto:, tel:,
 	     https:) — App Store requires us to declare which schemes we open. -->
 		<key>LSApplicationQueriesSchemes</key>

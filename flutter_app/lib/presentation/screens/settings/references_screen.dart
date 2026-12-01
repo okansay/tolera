@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../widgets/common/app_card.dart';
 import '../../widgets/common/app_top_bar.dart';
 
@@ -43,112 +44,25 @@ class ReferencesScreen extends StatelessWidget {
                         style: AppTextStyles.small.copyWith(color: AppColors.ink2),
                       ),
                     ),
-                    _Section(
-                      title: 'İmmünoterapi kılavuzları',
-                      sources: [
-                        _Source(
-                          n: 1,
-                          title: 'EAACI Guidelines on Allergen Immunotherapy: Allergic rhinoconjunctivitis',
-                          detail: 'Roberts G ve ark. Allergy 2018;73:765-98. Endikasyon, süre ve takip önerileri.',
-                          url: 'https://doi.org/10.1111/all.13317',
-                        ),
-                        _Source(
-                          n: 2,
-                          title: 'EAACI Guidelines on Allergen Immunotherapy: Hymenoptera venom allergy',
-                          detail: 'Sturm GJ ve ark. Allergy 2018;73:744-64. Venom immünoterapisi, süre ve otoenjektör önerileri.',
-                          url: 'https://doi.org/10.1111/all.13262',
-                        ),
-                        _Source(
-                          n: 3,
-                          title: '2019 ARIA Care pathways for allergen immunotherapy',
-                          detail: 'Bousquet J ve ark. Allergy 2019;74:2087-102. Tedavi uyumu ve izlem yolları.',
-                          url: 'https://doi.org/10.1111/all.13805',
-                        ),
-                      ],
-                    ),
-                    _Section(
-                      title: 'Günlük semptom–ilaç skoru',
-                      sources: [
-                        _Source(
-                          n: 4,
-                          title: 'EAACI Position Paper: AİT çalışmalarında klinik sonlanım noktaları (CSMS)',
-                          detail: 'Pfaar O ve ark. Allergy 2014;69:854-67. Günlük belirti (dSS) ve ilaç (dMS) skorları, CSMS 0–6.',
-                          url: 'https://doi.org/10.1111/all.12383',
-                        ),
-                        _Source(
-                          n: 5,
-                          title: 'MASK-air: birleşik semptom–ilaç skorlarının geliştirilmesi ve doğrulanması',
-                          detail: 'Sousa-Pinto B ve ark. Allergy 2022. Görsel analog ölçekler (VAS 0–100).',
-                          url: 'https://doi.org/10.1111/all.15199',
-                        ),
-                        _Source(
-                          n: 6,
-                          title: 'AİT\'de en küçük klinik anlamlı fark',
-                          detail: 'Allergy 2025. CSMS ve RQLQ için hasta görüşüne dayalı eşikler.',
-                          url: 'https://doi.org/10.1111/all.16654',
-                        ),
-                      ],
-                    ),
-                    _Section(
-                      title: 'Yan etki derecelendirme',
-                      sources: [
-                        _Source(
-                          n: 7,
-                          title: 'WAO: SLIT lokal yan etkilerinin derecelendirilmesi',
-                          detail: 'Passalacqua G ve ark. J Allergy Clin Immunol 2013;132:93-8.',
-                          url: 'https://doi.org/10.1016/j.jaci.2013.03.039',
-                        ),
-                        _Source(
-                          n: 8,
-                          title: 'WAO 2024 güncel sistemik reaksiyon derecelendirmesi',
-                          detail: 'Turner PJ ve ark. World Allergy Organ J 2024;17:100876.',
-                          url: 'https://doi.org/10.1016/j.waojou.2024.100876',
-                        ),
-                      ],
-                    ),
-                    _Section(
-                      title: 'Ölçekler',
-                      sources: [
-                        _Source(
-                          n: 9,
-                          title: 'CARAT — Türkçe geçerlilik ve güvenilirlik',
-                          detail: 'Clin Respir J 2021.',
-                          url: 'https://doi.org/10.1111/crj.13428',
-                        ),
-                        _Source(
-                          n: 10,
-                          title: 'CARATKids — Türkçe geçerlilik ve güvenilirlik',
-                          detail: 'J Asthma 2019.',
-                          url: 'https://doi.org/10.1080/02770903.2018.1534969',
-                        ),
-                        _Source(
-                          n: 11,
-                          title: 'RQLQ ve mini-RQLQ — Türkçe geçerlilik',
-                          detail: 'Allergol Immunopathol 2009.',
-                          url: 'https://doi.org/10.1016/j.aller.2009.04.006',
-                        ),
-                        _Source(
-                          n: 12,
-                          title: 'VQLQ-T — Vespid Alerjisi Yaşam Kalitesi Anketi Türkçe sürümü',
-                          detail: 'Sin BA ve ark. SpringerPlus 2016;5:583.',
-                          url: 'https://doi.org/10.1186/s40064-016-2246-x',
-                        ),
-                        _Source(
-                          n: 13,
-                          title: 'ESPIA — immünoterapi memnuniyet ölçeği',
-                          detail: 'Justicia JL ve ark. J Allergy Clin Immunol 2013;131:1539-46.',
-                          url: 'https://doi.org/10.1016/j.jaci.2012.11.049',
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                      child: Text(
-                        'Uygulamadaki bilgiler genel amaçlıdır ve tıbbi muayene ya da '
-                        'tedavinin yerine geçmez. İmmünoterapiye ilişkin kararlar '
-                        'hekiminizle birlikte verilmelidir.',
-                        style: AppTextStyles.caption,
+                    for (final sec in kRefSections)
+                      _Section(
+                        title: sec,
+                        sources: [
+                          for (final (i, r) in kMedRefs.indexed)
+                            if (r.section == sec)
+                              _Source(n: i + 1, title: r.title, detail: r.detail, url: r.url),
+                        ],
                       ),
+                    _Section(
+                      title: 'Veri kaynakları',
+                      sources: [
+                        _Source(
+                          n: kMedRefs.length + 1,
+                          title: 'Open-Meteo Air Quality API (Copernicus CAMS)',
+                          detail: 'Polen ve hava kalitesi tahminleri; yalnızca il/ilçe koordinatı kullanılır.',
+                          url: 'https://open-meteo.com/en/docs/air-quality-api',
+                        ),
+                      ],
                     ),
                   ],
                 ),

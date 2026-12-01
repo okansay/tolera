@@ -19,10 +19,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- "Alarm" türü ilaç hatırlatması: kilit ekranında tam ekran gösterim.
          Android 14+ kullanıcıdan ayrıca onay ister (yalnızca Alarm seçilince). -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <!-- İlaç alarmı ekran kapalıyken de çalsın: kullanıcıya "pil kısıtlaması
          olmasın" onayı sorulur (yalnızca alarm türü hatırlatma varsa). -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
 
     <application
         android:label="AiTakip"

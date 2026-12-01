@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
 import '../../widgets/ait/ait_widgets.dart';
@@ -137,6 +138,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
     return AitPage(
       title: editing ? 'Tedaviyi düzenle' : 'Yeni tedavi',
       subtitle: 'Bilgileri hekiminizin reçetesinden doldurun',
+      refs: ScreenRefs.courseForm,
       bottom: AppButton(label: _saving ? 'Kaydediliyor…' : 'Kaydet', full: true, onPressed: _saving ? null : _save),
       children: [
         if (!editing) ...[

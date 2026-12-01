@@ -210,6 +210,8 @@ class Instrument {
   String get license => j['license'] as String;
   String get reference => j['reference'] as String;
   String? get turkishValidation => j['turkish_validation'] as String?;
+  String? get referenceUrl => j['reference_url'] as String?;
+  String? get turkishValidationUrl => j['turkish_validation_url'] as String?;
   bool get available => j['available'] as bool? ?? false;
   String? get unavailableReason => j['unavailable_reason'] as String?;
   String? get title => j['title'] as String?;

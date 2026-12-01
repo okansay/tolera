@@ -8,6 +8,7 @@ import '../../../domain/providers/auth_provider.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_text_field.dart';
 import '../../widgets/common/app_top_bar.dart';
+import '../../widgets/common/demo_login_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -144,6 +145,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    const Center(child: DemoLoginButton()),
                   ],
                 ),
               ),

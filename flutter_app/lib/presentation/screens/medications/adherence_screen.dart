@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../domain/references.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/providers/medications_provider.dart';
@@ -143,10 +144,7 @@ class AdherenceScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            const CitationFooter(
-              label: '2019 ARIA Care pathways for allergen immunotherapy',
-              url: 'https://doi.org/10.1111/all.13805',
-            ),
+            const Citations(ScreenRefs.meds),
           ],
         ),
       ),

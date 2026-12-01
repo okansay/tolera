@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
+import '../common/citation_footer.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/models/ait.dart' show trDate;
 import '../common/app_card.dart';
@@ -18,7 +19,13 @@ class AitPage extends StatelessWidget {
     this.bottom,
     this.trailing,
     this.showBack = true,
+    this.refs,
+    this.extraRefs = const [],
   });
+
+  /// Tıklanabilir kaynaklar (Apple 1.4.1) — references.dart anahtarları.
+  final List<String>? refs;
+  final List<(String, String)> extraRefs;
 
   final String title;
   final String? subtitle;
@@ -45,7 +52,11 @@ class AitPage extends StatelessWidget {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                children: children,
+                children: [
+                  ...children,
+                  if (refs != null || extraRefs.isNotEmpty)
+                    Citations(refs ?? const [], extra: extraRefs),
+                ],
               ),
             ),
             if (bottom != null)

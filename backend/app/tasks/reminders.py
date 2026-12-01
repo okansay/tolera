@@ -151,3 +151,16 @@ async def _questionnaire_reminders(today=None) -> dict:
                 sent += 1
         await db.commit()
     return {"notified": sent}
+
+
+@celery_app.task(name="app.tasks.reminders.reset_demo_account")
+def reset_demo_account() -> dict:
+    return asyncio.run(_reset_demo())
+
+
+async def _reset_demo() -> dict:
+    from app.services.demo import get_or_create_demo
+    async with AsyncSessionLocal() as db:
+        await get_or_create_demo(db, reset=True)
+        await db.commit()
+    return {"ok": True}

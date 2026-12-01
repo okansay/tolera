@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
 import '../../../domain/providers/medications_provider.dart';
@@ -28,6 +29,7 @@ class CourseDetailScreen extends ConsumerWidget {
         if (c == null) return const AitPage(title: 'Tedavi', children: [Text('Tedavi bulunamadı')]);
         return AitPage(
           title: c.title,
+          refs: c.isScit ? ScreenRefs.courseScit : ScreenRefs.courseSlit,
           subtitle: c.isScit ? 'Enjeksiyon immünoterapisi (SCIT${c.isVenom ? ' / VIT' : ''})' : 'Dil altı immünoterapi (SLIT)',
           trailing: IconButton(
             icon: const Icon(Icons.edit_outlined),

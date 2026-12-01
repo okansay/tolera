@@ -278,7 +278,9 @@ class InstrumentOut(BaseModel):
     license: str
     license_holder: str
     reference: str
+    reference_url: str | None = None
     turkish_validation: str | None
+    turkish_validation_url: str | None = None
     available: bool
     unavailable_reason: str | None = None
     title: str | None = None

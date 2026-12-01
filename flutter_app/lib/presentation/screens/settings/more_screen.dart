@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/providers/auth_provider.dart';
 import '../../widgets/common/app_card.dart';
+import '../../widgets/common/delete_account.dart';
 import '../../widgets/common/app_icons.dart';
 import '../../widgets/common/app_section_header.dart';
 import '../../widgets/common/app_top_bar.dart';
@@ -133,6 +134,17 @@ class MoreScreen extends ConsumerWidget {
                           style: AppTextStyles.bodyBold.copyWith(color: AppColors.red),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Center(
+                    child: TextButton(
+                      key: const Key('more-delete-account'),
+                      onPressed: () => showDeleteAccountFlow(context, ref),
+                      child: Text(
+                        'Hesabımı sil',
+                        style: AppTextStyles.small.copyWith(color: AppColors.ink3, decoration: TextDecoration.underline),
+                      ),
                     ),
                   ),
                 ],

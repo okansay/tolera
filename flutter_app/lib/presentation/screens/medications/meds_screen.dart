@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../domain/references.dart';
+import '../../widgets/common/citation_footer.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/platform/lock_screen.dart';
 import '../../../core/theme/app_colors.dart';
@@ -167,6 +169,7 @@ class MedsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  const Citations(ScreenRefs.meds),
                 ],
               ),
             ),

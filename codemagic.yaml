@@ -1,0 +1,72 @@
+# Codemagic — AiTakip iOS → App Store Connect (TestFlight + inceleme)
+# Apple ekibinin App Store Connect API anahtarı Codemagic'te "nefestal_v3"
+# entegrasyonu olarak kayıtlı (NefesAl ile aynı ekip).
+
+workflows:
+  ios-appstore:
+    name: AiTakip iOS → App Store
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: flutter_app
+    integrations:
+      app_store_connect: nefestal_v3
+    environment:
+      flutter: 3.41.9
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: "com.turkpediatri.aitakip"
+    triggering:
+      events: []   # elle başlatılır
+    scripts:
+      - name: Keychain
+        script: keychain initialize
+      - name: Bundle ID ve imza dosyaları
+        script: |
+          app-store-connect bundle-ids create "$BUNDLE_ID" --name "AiTakip" --platform IOS 2>/dev/null || true
+          # Her derleyici geçici: taze anahtarla dağıtım sertifikası üret; Apple'ın
+          # sertifika sınırına takılmamak için eskileri iptal et (yayındaki uygulamaları etkilemez).
+          for CERT_TYPE in DISTRIBUTION IOS_DISTRIBUTION; do
+            app-store-connect certificates list --type "$CERT_TYPE" --json > /tmp/certs.json 2>/dev/null || echo "[]" > /tmp/certs.json
+            jq -r '.[].id // empty' /tmp/certs.json | while read -r CERT_ID; do
+              [ -n "$CERT_ID" ] && app-store-connect certificates delete "$CERT_ID" --ignore-not-found || true
+            done
+          done
+          openssl genrsa -out /tmp/dist.key 2048
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create \
+            --certificate-key=@file:/tmp/dist.key
+      - name: Sertifikayı keychain'e ekle
+        script: keychain add-certificates
+      - name: El ile imzaya geç
+        script: xcode-project use-profiles
+      - name: Paketler
+        script: |
+          flutter pub get
+          flutter gen-l10n
+      - name: Pod
+        script: find . -name "Podfile" -execdir pod install \;
+      - name: IPA derle
+        script: |
+          VERSION_LINE=$(grep '^version:' pubspec.yaml | sed 's/^version: *//')
+          BUILD_NAME="${VERSION_LINE%+*}"
+          BUILD_NUM=$((100 + ${BUILD_NUMBER:-0}))
+          echo "Derleniyor ${BUILD_NAME} (${BUILD_NUM})"
+          sed -i '' '/VERSIONING_SYSTEM = "apple-generic"/d' ios/Runner.xcodeproj/project.pbxproj
+          flutter build ipa --release \
+            --build-name="$BUILD_NAME" \
+            --build-number="$BUILD_NUM" \
+            --dart-define=API_BASE_URL=https://ait.turkpediatri.com \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+      email:
+        recipients:
+          - okandolu@gmail.com
+        notify:
+          success: true
+          failure: true

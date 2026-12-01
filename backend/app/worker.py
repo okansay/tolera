@@ -29,6 +29,10 @@ celery_app.conf.update(
 #   - The legacy hour-of-day jobs (ACT, AQLQ, weekly summary) keep running
 #     at fixed UTC times — they're coarse-grained reminders, not patient-set.
 celery_app.conf.beat_schedule = {
+    "reset-demo-account": {
+        "task": "app.tasks.reminders.reset_demo_account",
+        "schedule": crontab(hour=0, minute=17),  # ~03:17 IST
+    },
     "prefetch-environment": {
         "task": "app.tasks.environment.prefetch_environment",
         "schedule": crontab(minute=7, hour="*/3"),  # 3 saatte bir, il merkezleri

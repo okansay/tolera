@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../domain/references.dart';
 import '../../../core/network/offline.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../domain/legal/consent_texts.dart';
@@ -343,11 +344,7 @@ class _DashboardBody extends ConsumerWidget {
                     error: (_, __) => const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 8),
-                  const MedicalDisclaimer(),
-                  const CitationFooter(
-                    label: 'EAACI Allergen Immunotherapy Guidelines',
-                    url: 'https://eaaci.org/guidelines/',
-                  ),
+                  const Citations(ScreenRefs.dashboard),
                 ],
               ),
             ),

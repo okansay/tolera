@@ -13,6 +13,7 @@ from app.core.security import (
     verify_password,
 )
 from app.db.base import get_db
+from app.deps import get_current_user
 from app.db.models.password_reset_token import PasswordResetToken
 from app.db.models.profile import Profile
 from app.db.models.user import User
@@ -113,6 +114,38 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
         access_token=create_access_token(str(user.id)),
         refresh_token=create_refresh_token(str(user.id)),
     )
+
+
+@router.post("/demo", response_model=TokenResponse)
+async def demo_login(db: AsyncSession = Depends(get_db)) -> TokenResponse:
+    """Şifresiz demo girişi (mağaza incelemesi ve tanıtım). Kurgusal veriler her gece sıfırlanır."""
+    from app.services.demo import get_or_create_demo
+
+    user = await get_or_create_demo(db)
+    return TokenResponse(
+        access_token=create_access_token(str(user.id)),
+        refresh_token=create_refresh_token(str(user.id)),
+    )
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Uygulama içinden tek adımda hesap silme: kullanıcı, çocuk profilleri ve tüm veriler."""
+    from sqlalchemy import delete as sa_delete
+
+    from app.services.uploads import purge_user_uploads
+
+    if current_user.parent_id:
+        raise HTTPException(403, "Çocuk profili ebeveyn hesabından silinir")
+    uid = current_user.id
+    child_ids = (await db.execute(select(User.id).where(User.parent_id == uid))).scalars().all()
+    purge_user_uploads(uid, *child_ids)
+    await db.execute(sa_delete(User).where(User.parent_id == uid))
+    await db.execute(sa_delete(User).where(User.id == uid))
+    await db.flush()
 
 
 @router.post("/login", response_model=TokenResponse)

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
 import '../../widgets/ait/ait_widgets.dart';
@@ -22,6 +23,7 @@ class StingsScreen extends ConsumerWidget {
     return AitPage(
       title: 'Arı sokmaları',
       subtitle: 'Tedavi sırasında ve sonrasında sokulma kayıtları',
+      refs: ScreenRefs.sting,
       bottom: AppButton(label: 'Sokulma kaydet', full: true, onPressed: () => context.push('/stings/new')),
       children: [
         stings.when(
@@ -118,6 +120,7 @@ class _StingFormScreenState extends ConsumerState<StingFormScreen> {
     final refData = ref.watch(referenceProvider);
     return AitPage(
       title: 'Sokulma kaydı',
+      refs: ScreenRefs.sting,
       bottom: AppButton(label: _saving ? 'Kaydediliyor…' : 'Kaydet', full: true, onPressed: _saving ? null : _save),
       children: [
         const InfoBox(

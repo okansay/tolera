@@ -7,6 +7,7 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../../domain/education/education_content.dart';
 import '../../widgets/ait/ait_widgets.dart';
 import '../../widgets/common/app_button.dart';
@@ -30,6 +31,7 @@ class EducationScreen extends ConsumerWidget {
     return AitPage(
       title: 'Eğitim',
       subtitle: 'Kısa bilgiler, videolar ve acil eylem planları',
+      refs: ScreenRefs.education,
       children: [
         for (final g in eduGroups.entries) ...[
           SectionLabel(g.value, top: g.key == 'plan' ? 4 : 18),
@@ -80,6 +82,15 @@ class EducationTopicScreen extends ConsumerWidget {
     return AitPage(
       title: t.title,
       subtitle: t.summary,
+      refs: switch (t.code) {
+        'plan_anaphylaxis' || 'anaphylaxis' || 'autoinjector' || 'warning_signs' => ScreenRefs.planAnaphylaxis,
+        'plan_asthma' || 'asthma_attack' || 'inhaler' => ScreenRefs.planAsthma,
+        'venom_prevention' => const ['eaaci_vit', 'eaaci_anaphylaxis'],
+        'scit' || 'first_dose' => const ['eaaci_arc', 'eaaci_vit'],
+        'slit' => const ['eaaci_arc', 'wao_slit_local', 'kiel_adherence'],
+        'nasal_spray' || 'pollen' => const ['eaaci_arc', 'aria_ait'],
+        _ => ScreenRefs.education,
+      },
       bottom: t.urgent
           ? AppButton(
               label: '112\'yi ara',

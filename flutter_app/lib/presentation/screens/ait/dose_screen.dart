@@ -6,6 +6,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
 import '../../widgets/ait/ait_widgets.dart';
@@ -111,7 +112,7 @@ class _DoseScreenState extends ConsumerState<DoseScreen> {
       error: (e, _) => Scaffold(body: ErrorBox(e)),
       data: (list) {
         if (list.isEmpty) {
-          return AitPage(title: 'Doz kaydı', children: [
+          return AitPage(title: 'Doz kaydı', refs: ScreenRefs.dose, children: [
             const InfoBox('Önce bir tedavi ekleyin.'),
             const SizedBox(height: 12),
             AppButton(label: 'Tedavi ekle', onPressed: () => context.push('/courses/new')),
@@ -126,6 +127,7 @@ class _DoseScreenState extends ConsumerState<DoseScreen> {
         final anyYes = _pre.values.any((v) => v);
         return AitPage(
           title: c?.isScit == true ? 'Enjeksiyon kaydı' : 'Doz kaydı',
+          refs: ScreenRefs.dose,
           bottom: c == null
               ? null
               : AppButton(

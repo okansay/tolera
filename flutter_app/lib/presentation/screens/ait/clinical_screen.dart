@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
 import '../../widgets/ait/ait_widgets.dart';
@@ -65,6 +66,7 @@ class _ClinicalScreenState extends ConsumerState<ClinicalScreen> {
         return AitPage(
           title: 'Tanılar ve ölçüler',
           subtitle: 'Takip edilecek hastalıkları belirler',
+          refs: ScreenRefs.clinical,
           bottom: AppButton(label: _saving ? 'Kaydediliyor…' : 'Kaydet', full: true, onPressed: _saving ? null : _save),
           children: [
             const SectionLabel('Tanılar (hekiminin koyduğu)', top: 4),
@@ -163,6 +165,7 @@ class MeasurementsScreen extends ConsumerWidget {
     return AitPage(
       title: 'Ölçümler',
       subtitle: 'Solunum fonksiyonu ve biyobelirteçler',
+      refs: ScreenRefs.clinical,
       bottom: AppButton(label: 'Ölçüm ekle', full: true, onPressed: rd == null ? null : () => _add(context, ref, rd)),
       children: [
         const InfoBox('Kliniğinde yapılan solunum testi (FEV1), FeNO ya da evde ölçtüğün zirve akım (PEF) değerlerini '

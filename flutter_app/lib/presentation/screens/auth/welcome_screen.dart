@@ -8,6 +8,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/providers/auth_provider.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/brand_mark.dart';
+import '../../widgets/common/demo_login_button.dart';
 
 /// Welcome / device-roster screen.
 ///
@@ -112,6 +113,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       size: AppButtonSize.lg,
                       onPressed: () => context.push('/login'),
                     ),
+                    const SizedBox(height: 6),
+                    const Center(child: DemoLoginButton()),
                   ],
                 ],
               );

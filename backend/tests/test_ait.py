@@ -369,3 +369,27 @@ async def test_treatment_pause(authed_client: AsyncClient) -> None:
     ref = (await c.get("/api/v1/reference/")).json()
     assert any(x["code"] == "pregnancy" for x in ref["pause_reasons"])
     assert (await c.delete(f"/api/v1/courses/pauses/{pid}")).status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_demo_login_and_delete_me(client: AsyncClient) -> None:
+    r = await client.post("/api/v1/auth/demo")
+    assert r.status_code == 200, r.text
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    courses = (await client.get("/api/v1/courses/", headers=h)).json()
+    assert len(courses) == 2 and any(c["route"] == "scit" for c in courses)
+    assert len((await client.get("/api/v1/diary/?days=30", headers=h)).json()) > 10
+    assert (await client.get("/api/v1/reports/timeline?months=6", headers=h)).status_code == 200
+    # ikinci demo girişi aynı hesabı verir
+    r2 = await client.post("/api/v1/auth/demo")
+    h2 = {"Authorization": f"Bearer {r2.json()['access_token']}"}
+    assert (await client.get("/api/v1/courses/", headers=h2)).json()[0]["id"] in {c["id"] for c in courses}
+    from app.tasks.reminders import _reset_demo
+    assert (await _reset_demo())["ok"]
+    # uygulama içi hesap silme
+    reg = await client.post("/api/v1/auth/register", json={
+        "email": "sil@ornek.com", "password": "Sifre1234", "first_name": "A", "last_name": "B",
+        "birth_date": "1990-01-01", "role": "patient"})
+    hh = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    assert (await client.delete("/api/v1/auth/me", headers=hh)).status_code == 204
+    assert (await client.post("/api/v1/auth/login", json={"email": "sil@ornek.com", "password": "Sifre1234"})).status_code == 401

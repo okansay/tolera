@@ -6,9 +6,7 @@ import 'core/notifications/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Initialize Firebase + FCM. Silently no-ops if Firebase isn't configured yet
-  // (run `flutterfire configure` to generate firebase_options.dart, then add
-  // google-services.json + GoogleService-Info.plist — see docs/notifications-setup.md).
+  // Yerel bildirim katmanı (hatırlatmalar telefonda zamanlanır)
   await NotificationService.init();
   runApp(const ProviderScope(child: ToleraApp()));
 }

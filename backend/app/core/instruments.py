@@ -71,6 +71,14 @@ class Instrument:
     builtin_text: bool = False
 
     @property
+    def reference_url(self) -> str | None:
+        return REFERENCE_URLS.get(self.code)
+
+    @property
+    def turkish_validation_url(self) -> str | None:
+        return TR_VALIDATION_URLS.get(self.code)
+
+    @property
     def frequency(self) -> str:
         d = self.interval_days
         if d == 7:
@@ -520,3 +528,42 @@ def catalog_for(age_years: int | None, groups: set[str]) -> list[Instrument]:
             continue
         res.append(inst)
     return res
+
+
+_PM = "https://pubmed.ncbi.nlm.nih.gov/"
+
+# Özgün geliştirme/doğrulama makaleleri (tıklanabilir kaynak; App Store 1.4.1)
+REFERENCE_URLS: dict[str, str] = {
+    "carat": _PM + "20121755/",
+    "caratkids": _PM + "24502226/",
+    "mini_rqlq": _PM + "10606940/",
+    "adol_rqlq": _PM + "8120268/",
+    "prqlq": _PM + "9500748/",
+    "gina_control": "https://ginasthma.org/reports/",
+    "act": _PM + "14713908/",
+    "cact": _PM + "17353040/",
+    "mini_aqlq": _PM + "10489826/",
+    "paqlq": _PM + "8901365/",
+    "vqlq": _PM + "11799384/",
+    "eoo": _PM + "11799384/",
+    "aai_readiness": _PM + "34343358/",
+    "poem": _PM + "15611432/",
+    "dlqi": _PM + "8033378/",
+    "cdlqi": _PM + "7662573/",
+    "slit_adherence": _PM + "23651609/",
+    "espia": "https://doi.org/10.1016/j.jaci.2012.11.049",
+    "ait_global": "https://doi.org/10.1111/all.12383",
+}
+
+# Türkçe geçerlilik çalışmaları
+TR_VALIDATION_URLS: dict[str, str] = {
+    "carat": "https://doi.org/10.1111/crj.13428",
+    "caratkids": "https://doi.org/10.1080/02770903.2018.1534969",
+    "mini_rqlq": "https://doi.org/10.1016/j.aller.2009.04.006",
+    "adol_rqlq": "https://doi.org/10.1016/j.aller.2009.04.006",
+    "act": _PM + "23143589/",
+    "cact": _PM + "21792732/",
+    "vqlq": "https://doi.org/10.1186/s40064-016-2246-x",
+    "eoo": "https://doi.org/10.1186/s40064-016-2246-x",
+    "dlqi": _PM + "17076710/",
+}

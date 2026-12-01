@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../domain/references.dart';
 import '../../../domain/models/ait.dart';
 import '../../../domain/providers/ait_provider.dart';
 import '../../widgets/ait/ait_widgets.dart';
@@ -157,6 +158,7 @@ class _ReactionScreenState extends ConsumerState<ReactionScreen> {
     return AitPage(
       title: 'Yan etki bildir',
       subtitle: 'Doz sonrası ya da tedavi sırasında olan belirtiler',
+      refs: ScreenRefs.reaction,
       bottom: AppButton(label: _saving ? 'Kaydediliyor…' : 'Bildir', full: true, onPressed: _saving ? null : _save),
       children: [
         if (systemicSelected) const _EmergencyBanner(),
@@ -397,6 +399,7 @@ class ReactionResultScreen extends StatelessWidget {
     return AitPage(
       title: 'Yan etki kaydı',
       showBack: false,
+      refs: ScreenRefs.reaction,
       bottom: AppButton(label: 'Tamam', full: true, onPressed: () => context.go('/home/dashboard')),
       children: [
         Container(

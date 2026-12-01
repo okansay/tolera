@@ -13,7 +13,10 @@ class LockScreen {
   static Future<void> disable() => _call('disable');
 
   /// Android 14+: "Tam ekran bildirimler" izni açık mı? (diğer sürümlerde true)
+  // Tam ekran bildirim izni kullanılmıyor (Play politikası); her zaman "sorun yok".
   static Future<bool> canFullScreen() async {
+    return true;
+    // ignore: dead_code
     if (kIsWeb || !Platform.isAndroid) return true;
     try {
       return await _ch.invokeMethod<bool>('canFullScreen') ?? true;

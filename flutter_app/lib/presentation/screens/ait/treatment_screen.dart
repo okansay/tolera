@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../domain/references.dart';
+import '../../widgets/common/citation_footer.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../domain/models/ait.dart';
@@ -64,6 +66,7 @@ class TreatmentScreen extends ConsumerWidget {
                   ]);
                 },
               ),
+              const Citations(ScreenRefs.courseForm),
             ],
           ),
         ),

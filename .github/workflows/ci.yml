@@ -134,6 +134,10 @@ jobs:
           flutter build apk --release --build-number=${{ github.run_number }} \
             --dart-define=API_BASE_URL=https://ait.turkpediatri.com
           cp build/app/outputs/flutter-apk/app-release.apk ../aitakip.apk
+          # Play Store paketi: sunucuda (ops/sign-aab.sh) yükleme anahtarıyla yeniden imzalanır
+          flutter build appbundle --release --build-number=${{ github.run_number }} \
+            --dart-define=API_BASE_URL=https://ait.turkpediatri.com
+          cp build/app/outputs/bundle/release/app-release.aab ../aitakip.aab
           VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
           printf '{"version":"%s","build":%s,"commit":"%s","built_at":"%s","size":%s}\n' \
             "$VER" "${{ github.run_number }}" "${GITHUB_SHA::7}" "$(date -u +%FT%TZ)" "$(stat -c%s ../aitakip.apk)" > ../aitakip.json
@@ -145,4 +149,4 @@ jobs:
           gh release view android-latest >/dev/null 2>&1 || \
             gh release create android-latest --prerelease --title "AiTakip Android (test)" \
               --notes "Her main güncellemesinde otomatik derlenen test APK'sı."
-          gh release upload android-latest aitakip.apk aitakip.json --clobber
+          gh release upload android-latest aitakip.apk aitakip.aab aitakip.json --clobber

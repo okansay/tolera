@@ -238,7 +238,7 @@ Future<void> _shot(WidgetTester t, String name) async {
   final boundary = ro is RenderRepaintBoundary ? ro : null;
   final layer = boundary?.debugLayer ?? t.binding.renderViews.first.debugLayer!;
   await t.runAsync(() async {
-    final img = await (layer as OffsetLayer).toImage(Offset.zero & t.view.physicalSize / t.view.devicePixelRatio, pixelRatio: 1);
+    final img = await (layer as OffsetLayer).toImage(Offset.zero & t.view.physicalSize, pixelRatio: 1);
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
     Directory('build/screens').createSync(recursive: true);
     File('build/screens/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
@@ -278,8 +278,10 @@ void main() {
 
   for (final e in screens.entries) {
     testWidgets('ekran: ${e.key}', (t) async {
-      t.view.physicalSize = const Size(390, 844);
-      t.view.devicePixelRatio = 1;
+      // STORE=1: iPhone 6.9" (430x932 pt @3x = 1290x2796 px) mağaza görüntüsü
+      final store = Platform.environment['STORE'] == '1';
+      t.view.physicalSize = store ? const Size(1290, 2796) : const Size(390, 844);
+      t.view.devicePixelRatio = store ? 3 : 1;
       addTearDown(t.view.reset);
       final router = GoRouter(routes: [
         GoRoute(path: '/', builder: (c, s) => e.value()),
@@ -288,6 +290,7 @@ void main() {
       await t.pumpWidget(ProviderScope(
         overrides: _overrides(),
         child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           routerConfig: router,
           locale: const Locale('tr'),

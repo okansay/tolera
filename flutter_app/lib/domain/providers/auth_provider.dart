@@ -210,6 +210,49 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// Demo hesabı: kurgusal verilerle uygulamayı denemek için (her gece sıfırlanır).
+  /// Hatırlanan hesaplara eklenmez.
+  Future<bool> loginDemo() async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final r = await DioClient.instance.post(ApiConstants.authDemo);
+      await TokenStorage.save(
+        r.data['access_token'] as String,
+        r.data['refresh_token'] as String,
+      );
+      await TokenStorage.saveEmail(ApiConstants.demoEmail);
+      state = state.copyWith(isAuthenticated: true, isLoading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        error: apiErrorMessage(e, fallback: 'Demo hesabı açılamadı'),
+      );
+      return false;
+    }
+  }
+
+  /// Hesabı ve tüm verileri kalıcı olarak siler, sonra oturumu kapatır.
+  /// Hata mesajını döndürür; başarılıysa null.
+  Future<String?> deleteAccount() async {
+    final email = await TokenStorage.readEmail();
+    try {
+      await DioClient.instance.delete(ApiConstants.authMe);
+    } catch (e) {
+      return apiErrorMessage(e, fallback: 'Hesap silinemedi. İnternet bağlantınızı kontrol edin.');
+    }
+    if (email != null) {
+      try {
+        await RememberedAccounts.remove(email);
+      } catch (_) {}
+    }
+    await OfflineStore.clearAll();
+    await TokenStorage.clear();
+    await NotificationService.cancelAllReminders();
+    state = const AuthState();
+    return null;
+  }
+
   /// Ekranlar arası geçişte eski hata mesajı kalmasın.
   void clearError() {
     if (state.error != null) state = state.copyWith(error: null);

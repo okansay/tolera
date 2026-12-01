@@ -12,6 +12,7 @@ import '../../../domain/legal/consent_texts.dart';
 import '../../../domain/providers/profile_provider.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/consent_reader.dart';
+import '../../widgets/common/delete_account.dart';
 
 /// Daha önce kaydolmuş ya da metin güncellendikten sonra uygulamayı açan
 /// kullanıcılardan bir kez onay alır. Geri tuşuyla atlanamaz.
@@ -101,9 +102,15 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                     ],
                     const SizedBox(height: 16),
                     Text(
-                      'Onay vermek istemiyorsanız hesabınızı Ayarlar › Hesap › Hesabımı Sil bölümünden '
-                      'ya da ait.turkpediatri.com/account-deletion.html adresinden silebilirsiniz.',
+                      'Onay vermek istemiyorsanız hesabınızı hemen silebilirsiniz.',
                       style: AppTextStyles.caption.copyWith(height: 1.5),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => showDeleteAccountFlow(context, ref),
+                        child: const Text('Hesabımı sil', style: TextStyle(color: AppColors.red)),
+                      ),
                     ),
                   ],
                 ),

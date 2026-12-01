@@ -14,6 +14,9 @@ class ApiConstants {
   static const String register = '$apiV1/auth/register';
   static const String login = '$apiV1/auth/login';
   static const String refresh = '$apiV1/auth/refresh';
+  static const String authDemo = '$apiV1/auth/demo';
+  static const String authMe = '$apiV1/auth/me';
+  static const String demoEmail = 'demo@aitakip.app';
 
   // Profil
   static const String profile = '$apiV1/profile/';

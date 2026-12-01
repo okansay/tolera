@@ -18,6 +18,7 @@ import '../../presentation/screens/auth/login_screen.dart';
 import '../../presentation/screens/auth/register_screen.dart';
 import '../../presentation/screens/auth/reset_password_screen.dart';
 import '../../presentation/screens/auth/splash_screen.dart';
+import '../../presentation/screens/auth/download_screen.dart';
 import '../../presentation/screens/auth/welcome_screen.dart';
 import '../../presentation/screens/environment/environment_screen.dart';
 import '../../presentation/screens/home/dashboard_screen.dart';
@@ -41,6 +42,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/', builder: (c, s) => const SplashScreen()),
       GoRoute(path: '/welcome', builder: (c, s) => const WelcomeScreen()),
+      GoRoute(path: '/indir', builder: (c, s) => const DownloadScreen()),
       GoRoute(path: '/login', builder: (c, s) => const LoginScreen()),
       GoRoute(path: '/register', builder: (c, s) => const RegisterScreen()),
       GoRoute(path: '/forgot-password', builder: (c, s) => const ForgotPasswordScreen()),

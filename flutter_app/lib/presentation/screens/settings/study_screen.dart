@@ -73,7 +73,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.red),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Ayrıl'),
           ),
         ],
@@ -137,7 +137,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                               TextButton.icon(
                                 onPressed: _leave,
                                 icon: const Icon(Icons.logout_rounded, color: AppColors.red, size: 18),
-                                label: const Text('Çalışmadan ayrıl', style: TextStyle(color: AppColors.red)),
+                                label: const Text('Çalışmadan ayrıl', style: TextStyle(color: AppColors.danger)),
                               ),
                             ],
                           ),

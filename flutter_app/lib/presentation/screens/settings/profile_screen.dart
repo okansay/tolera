@@ -239,7 +239,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(_error!, style: AppTextStyles.small.copyWith(color: AppColors.red)),
+                child: Text(_error!, style: AppTextStyles.small.copyWith(color: AppColors.danger)),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),

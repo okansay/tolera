@@ -131,7 +131,7 @@ class MoreScreen extends ConsumerWidget {
                       children: [
                         Text(
                           'Çıkış Yap',
-                          style: AppTextStyles.bodyBold.copyWith(color: AppColors.red),
+                          style: AppTextStyles.bodyBold.copyWith(color: AppColors.danger),
                         ),
                       ],
                     ),

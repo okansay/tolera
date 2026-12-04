@@ -76,7 +76,7 @@ class MedsScreen extends ConsumerWidget {
                               '30 GÜNLÜK ADHERANS',
                               style: TextStyle(
                                 fontFamily: 'PlusJakartaSans',
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
                                 letterSpacing: 0.6,

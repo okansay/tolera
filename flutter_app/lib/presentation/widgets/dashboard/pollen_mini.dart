@@ -112,7 +112,7 @@ class PollenMini extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Kaynak: Copernicus CAMS modeli (tahmin), ilçe merkezi.',
-            style: AppTextStyles.caption.copyWith(fontSize: 10, color: AppColors.ink4),
+            style: AppTextStyles.caption.copyWith(fontSize: 12, color: AppColors.ink3),
           ),
         ],
       ),
@@ -151,7 +151,7 @@ class PollenForecastStrip extends StatelessWidget {
                     style: AppTextStyles.caption.copyWith(
                       color: pollenLevelColor(days[i].maxLevel),
                       fontWeight: FontWeight.w800,
-                      fontSize: 11,
+                      fontSize: 12.5,
                     ),
                   ),
                   if (days[i].topSpecies != null)
@@ -159,7 +159,7 @@ class PollenForecastStrip extends StatelessWidget {
                       days[i].topSpecies!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption.copyWith(fontSize: 10),
+                      style: AppTextStyles.caption.copyWith(fontSize: 12),
                     ),
                 ],
               ),

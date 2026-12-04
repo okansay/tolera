@@ -67,7 +67,7 @@ class MedRow extends StatelessWidget {
                 if (takenAt != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(takenAt!, style: AppTextStyles.caption.copyWith(fontSize: 11)),
+                    child: Text(takenAt!, style: AppTextStyles.caption.copyWith(fontSize: 12.5)),
                   ),
               ],
             )

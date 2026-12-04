@@ -144,7 +144,7 @@ class EnvCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       env.advice,
-                      style: AppTextStyles.small.copyWith(fontSize: 12.5),
+                      style: AppTextStyles.small.copyWith(fontSize: 13),
                     ),
                   ),
                 ],
@@ -176,7 +176,7 @@ class _Stat extends StatelessWidget {
           icon(16, AppColors.ink3),
           const SizedBox(height: 2),
           Text(value, style: AppTextStyles.bodyBold.copyWith(fontSize: 14)),
-          Text(label, style: AppTextStyles.caption.copyWith(fontSize: 10)),
+          Text(label, style: AppTextStyles.caption.copyWith(fontSize: 12)),
         ],
       ),
     );

@@ -93,7 +93,7 @@ class _Section extends StatelessWidget {
             child: Text(
               title.toUpperCase(),
               style: AppTextStyles.caption.copyWith(
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
                 color: AppColors.ink3,
@@ -157,7 +157,7 @@ class _Source extends StatelessWidget {
               child: Text(
                 '$n',
                 style: AppTextStyles.caption.copyWith(
-                  fontSize: 11.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink4,
                 ),
@@ -197,7 +197,7 @@ class _Source extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.caption.copyWith(
-                            fontSize: 11.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: AppColors.brand,
                           ),

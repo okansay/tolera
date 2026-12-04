@@ -569,7 +569,7 @@ class _StatusPill extends StatelessWidget {
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
       child: Text(label,
           style: TextStyle(
-              fontFamily: 'PlusJakartaSans', fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+              fontFamily: 'PlusJakartaSans', fontSize: 12.5, fontWeight: FontWeight.w700, color: fg)),
     );
   }
 }

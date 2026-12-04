@@ -98,7 +98,7 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                     ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
-                      Text(_error!, style: AppTextStyles.small.copyWith(color: AppColors.red)),
+                      Text(_error!, style: AppTextStyles.small.copyWith(color: AppColors.danger)),
                     ],
                     const SizedBox(height: 16),
                     Text(
@@ -109,7 +109,7 @@ class _ConsentGateScreenState extends ConsumerState<ConsentGateScreen> {
                       alignment: Alignment.centerLeft,
                       child: TextButton(
                         onPressed: () => showDeleteAccountFlow(context, ref),
-                        child: const Text('Hesabımı sil', style: TextStyle(color: AppColors.red)),
+                        child: const Text('Hesabımı sil', style: TextStyle(color: AppColors.danger)),
                       ),
                     ),
                   ],

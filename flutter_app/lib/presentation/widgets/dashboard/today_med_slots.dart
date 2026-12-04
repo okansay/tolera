@@ -293,7 +293,7 @@ class _ActionPill extends StatelessWidget {
             taken ? 'Alındı' : 'Aldım',
             style: TextStyle(
               fontFamily: 'PlusJakartaSans',
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: FontWeight.w800,
               color: fg,
             ),

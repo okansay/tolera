@@ -60,7 +60,7 @@ class QuickAction extends StatelessWidget {
             sub,
             style: TextStyle(
               fontFamily: 'PlusJakartaSans',
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
               color: highlight ? Colors.white.withValues(alpha: 0.8) : AppColors.ink3,
             ),

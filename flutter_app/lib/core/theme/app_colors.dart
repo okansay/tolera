@@ -20,12 +20,14 @@ class AppColors {
   static const red = Color(0xFFE07A6F);
   static const redSoft = Color(0xFFFBE5E1);
   static const redTint = Color(0xFFFDF1EE);
+  /// Metin için koyu kırmızı (beyaz zeminde ≥4.5:1 kontrast).
+  static const danger = Color(0xFFB3382D);
 
   // Neutrals (warm grey)
   static const ink = Color(0xFF1F2433);
   static const ink2 = Color(0xFF454B5E);
-  static const ink3 = Color(0xFF7A7F8E);
-  static const ink4 = Color(0xFFA8ADBA);
+  static const ink3 = Color(0xFF5B6070);
+  static const ink4 = Color(0xFF80869A);
   static const line = Color(0xFFEAEAEF);
   static const lineSoft = Color(0xFFF2F2F5);
   static const bg = Color(0xFFFAF8F5);
@@ -42,7 +44,7 @@ class AppColors {
   // Dark mode (Phase 3)
   static const inkDark = Color(0xFFF1F2F7);
   static const ink2Dark = Color(0xFFC5C8D6);
-  static const ink3Dark = Color(0xFF8B8FA0);
+  static const ink3Dark = Color(0xFFA9ADBE);
   static const lineDark = Color(0xFF363A4A);
   static const lineSoftDark = Color(0xFF2C3040);
   static const bgDark = Color(0xFF16181F);

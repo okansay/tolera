@@ -111,7 +111,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         padding: const EdgeInsets.only(top: 12),
                         child: Text(
                           auth.error!,
-                          style: AppTextStyles.small.copyWith(color: AppColors.red),
+                          style: AppTextStyles.small.copyWith(color: AppColors.danger),
                         ),
                       ),
                     const SizedBox(height: 24),

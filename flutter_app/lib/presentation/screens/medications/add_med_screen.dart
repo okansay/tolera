@@ -372,7 +372,7 @@ class _AddMedScreenState extends ConsumerState<AddMedScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.red),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Sil'),
           ),
         ],
@@ -703,7 +703,7 @@ class _Suggestions extends StatelessWidget {
                               style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink)),
                           Text(
                             '${items[i].generic} · ${deviceFor(items[i].device)?.label ?? ''}',
-                            style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 11.5),
+                            style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 13),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -754,7 +754,7 @@ class _UsageTile extends StatelessWidget {
                   Text(option.label,
                       style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink)),
                   Text(option.hint,
-                      style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 11.5)),
+                      style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 13)),
                 ],
               ),
             ),
@@ -785,12 +785,12 @@ class _GroupNote extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(group.label,
-              style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700, color: color, fontSize: 11.5)),
+              style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700, color: color, fontSize: 13)),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(group.explain,
-              style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 11.5),
+              style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 13),
               maxLines: 1,
               overflow: TextOverflow.ellipsis),
         ),
@@ -831,7 +831,7 @@ class _StyleCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(style.label,
                 style: AppTextStyles.caption.copyWith(
-                    fontSize: 11.5, fontWeight: FontWeight.w700, color: selected ? AppColors.brand : AppColors.ink2)),
+                    fontSize: 13, fontWeight: FontWeight.w700, color: selected ? AppColors.brand : AppColors.ink2)),
           ],
         ),
       ),
@@ -887,7 +887,7 @@ class _StockSection extends StatelessWidget {
             ],
           ),
           Text('Her "aldım" ve "kullandım" kaydında düşer; bitmesine 3 gün kala uyarır.',
-              style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 11.5)),
+              style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 13)),
           if (enabled) ...[
             const SizedBox(height: 12),
             Text('Kutuda / inhalerde kaç doz var?',
@@ -982,7 +982,7 @@ class _SelectedDevice extends StatelessWidget {
                 children: [
                   Text(device.label,
                       style: AppTextStyles.small.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink)),
-                  Text(device.hint, style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 11.5)),
+                  Text(device.hint, style: AppTextStyles.caption.copyWith(color: AppColors.ink3, fontSize: 13)),
                 ],
               ),
             ),
@@ -1025,7 +1025,7 @@ class _ChoiceCard extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               style: AppTextStyles.caption.copyWith(
-                fontSize: 11.5,
+                fontSize: 13,
                 height: 1.2,
                 fontWeight: FontWeight.w700,
                 color: selected ? AppColors.brand : AppColors.ink2,

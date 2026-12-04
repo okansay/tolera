@@ -144,7 +144,7 @@ class _Row extends StatelessWidget {
             child: Text(
               label,
               style: danger
-                  ? AppTextStyles.body.copyWith(color: AppColors.red)
+                  ? AppTextStyles.body.copyWith(color: AppColors.danger)
                   : AppTextStyles.body,
             ),
           ),

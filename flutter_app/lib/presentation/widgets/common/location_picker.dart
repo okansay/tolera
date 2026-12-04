@@ -117,7 +117,7 @@ class _LocationPickerState extends State<LocationPicker> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(widget.errorText!,
-                style: AppTextStyles.caption.copyWith(color: AppColors.red)),
+                style: AppTextStyles.caption.copyWith(color: AppColors.danger)),
           )
         else
           Padding(

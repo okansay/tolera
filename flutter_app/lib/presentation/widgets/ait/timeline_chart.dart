@@ -36,7 +36,7 @@ class TimelinePanels extends StatelessWidget {
               child: Text(
                 (months.length > 8 && i.isOdd) ? '' : _label(m.month),
                 textAlign: TextAlign.center,
-                style: AppTextStyles.caption.copyWith(fontSize: 9),
+                style: AppTextStyles.caption.copyWith(fontSize: 11),
               ),
             ),
         ]),
@@ -74,7 +74,7 @@ class _PanelRow extends StatelessWidget {
           width: 96,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(p.title, style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700, color: AppColors.ink2), maxLines: 2),
-            Text(p.unit, style: AppTextStyles.caption.copyWith(fontSize: 9)),
+            Text(p.unit, style: AppTextStyles.caption.copyWith(fontSize: 11)),
           ]),
         ),
         Expanded(
@@ -87,7 +87,7 @@ class _PanelRow extends StatelessWidget {
             ),
             child: hasData
                 ? CustomPaint(painter: _PanelPainter(p))
-                : Center(child: Text('veri yok', style: AppTextStyles.caption.copyWith(fontSize: 10))),
+                : Center(child: Text('veri yok', style: AppTextStyles.caption.copyWith(fontSize: 12))),
           ),
         ),
       ]),
@@ -109,7 +109,7 @@ class _PanelPainter extends CustomPainter {
     final step = size.width / n;
     final paint = Paint()..color = p.color;
     final tp = TextPainter(
-      text: TextSpan(text: _fmt(top), style: const TextStyle(fontSize: 8, color: AppColors.ink3)),
+      text: TextSpan(text: _fmt(top), style: const TextStyle(fontSize: 11, color: AppColors.ink3)),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, const Offset(3, 1));

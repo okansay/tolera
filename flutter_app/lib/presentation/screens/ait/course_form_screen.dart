@@ -245,7 +245,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
                   content: const Text('Bu tedaviye ait doz kayıtları da silinir. Bu işlem geri alınamaz.'),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sil', style: TextStyle(color: AppColors.red))),
+                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sil', style: TextStyle(color: AppColors.danger))),
                   ],
                 ),
               );
@@ -255,7 +255,7 @@ class _CourseFormScreenState extends ConsumerState<CourseFormScreen> {
               if (context.mounted) context.go('/home/treatment');
             },
             icon: const Icon(Icons.delete_outline, color: AppColors.red),
-            label: const Text('Tedaviyi sil', style: TextStyle(color: AppColors.red)),
+            label: const Text('Tedaviyi sil', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ],

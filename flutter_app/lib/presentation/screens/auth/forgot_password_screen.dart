@@ -100,7 +100,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(_error!,
-                style: AppTextStyles.small.copyWith(color: AppColors.red)),
+                style: AppTextStyles.small.copyWith(color: AppColors.danger)),
           ),
         const SizedBox(height: 24),
         AppButton(

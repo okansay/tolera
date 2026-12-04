@@ -222,7 +222,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             if (auth.error != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(auth.error!, style: AppTextStyles.small.copyWith(color: AppColors.red)),
+                child: Text(auth.error!, style: AppTextStyles.small.copyWith(color: AppColors.danger)),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

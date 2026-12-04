@@ -134,7 +134,7 @@ class _Tab extends StatelessWidget {
               spec.label,
               style: TextStyle(
                 fontFamily: 'PlusJakartaSans',
-                fontSize: 11.5,
+                fontSize: 13,
                 fontWeight: active ? FontWeight.w800 : FontWeight.w700,
                 color: labelColor,
                 letterSpacing: -0.1,

@@ -218,7 +218,7 @@ class _PollutantCell extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppTextStyles.caption.copyWith(fontSize: 10)),
+          Text(label, style: AppTextStyles.caption.copyWith(fontSize: 12)),
           Text(value, style: AppTextStyles.bodyBold.copyWith(fontSize: 14)),
         ],
       ),
@@ -273,9 +273,9 @@ class _StatRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(label.toUpperCase(), style: AppTextStyles.caption.copyWith(fontSize: 11)),
+              Text(label.toUpperCase(), style: AppTextStyles.caption.copyWith(fontSize: 12.5)),
               Text(value, style: AppTextStyles.bodyBold.copyWith(fontSize: 17)),
-              if (sub != null) Text(sub!, style: AppTextStyles.caption.copyWith(fontSize: 11)),
+              if (sub != null) Text(sub!, style: AppTextStyles.caption.copyWith(fontSize: 12.5)),
             ],
           ),
         ),

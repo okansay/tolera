@@ -253,7 +253,7 @@ class _DoseScreenState extends ConsumerState<DoseScreen> {
               TextButton.icon(
                 onPressed: () => context.push('/reaction?course=${c.id}'),
                 icon: const Icon(Icons.report_gmailerrorred_rounded, color: AppColors.red),
-                label: const Text('Bu dozdan sonra reaksiyon oldu', style: TextStyle(color: AppColors.red)),
+                label: const Text('Bu dozdan sonra reaksiyon oldu', style: TextStyle(color: AppColors.danger)),
               ),
             ],
           ],

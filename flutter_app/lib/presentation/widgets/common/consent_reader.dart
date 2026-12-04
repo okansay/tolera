@@ -243,7 +243,7 @@ class ConsentCheckRow extends StatelessWidget {
                   ),
                   if (errorText != null) ...[
                     const SizedBox(height: 4),
-                    Text(errorText!, style: AppTextStyles.caption.copyWith(color: AppColors.red)),
+                    Text(errorText!, style: AppTextStyles.caption.copyWith(color: AppColors.danger)),
                   ],
                 ],
               ),

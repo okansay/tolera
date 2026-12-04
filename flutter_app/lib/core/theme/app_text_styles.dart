@@ -58,7 +58,7 @@ class AppTextStyles {
   static const caption = TextStyle(
     fontFamily: _font,
     fontWeight: FontWeight.w600,
-    fontSize: 12,
+    fontSize: 13,
     color: AppColors.ink3,
   );
 

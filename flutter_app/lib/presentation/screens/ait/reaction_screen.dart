@@ -343,7 +343,7 @@ class _EmergencyBanner extends StatelessWidget {
           Row(children: [
             const Icon(Icons.emergency_rounded, color: AppColors.red),
             const SizedBox(width: 8),
-            Expanded(child: Text('Belirtiler şu an devam ediyorsa', style: AppTextStyles.bodyBold.copyWith(color: AppColors.red))),
+            Expanded(child: Text('Belirtiler şu an devam ediyorsa', style: AppTextStyles.bodyBold.copyWith(color: AppColors.danger))),
           ]),
           const SizedBox(height: 6),
           Text(

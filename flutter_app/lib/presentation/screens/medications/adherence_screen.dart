@@ -76,7 +76,7 @@ class AdherenceScreen extends ConsumerWidget {
                                           d,
                                           style: TextStyle(
                                             fontFamily: 'PlusJakartaSans',
-                                            fontSize: 11,
+                                            fontSize: 12.5,
                                             fontWeight: FontWeight.w700,
                                             color: AppColors.ink3,
                                           ),
@@ -119,7 +119,7 @@ class AdherenceScreen extends ConsumerWidget {
                                   '$day',
                                   style: TextStyle(
                                     fontFamily: 'PlusJakartaSans',
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
                                     color: isFuture ? AppColors.ink4 : AppColors.ink,
                                   ),
@@ -172,7 +172,7 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(label, style: AppTextStyles.caption.copyWith(fontSize: 11)),
+        Text(label, style: AppTextStyles.caption.copyWith(fontSize: 12.5)),
       ],
     );
   }

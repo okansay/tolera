@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <base href="/">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="AiTakip — Alerjen immünoterapisi takip uygulaması">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AiTakip">
+  <meta name="theme-color" content="#0F766E">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <title>AiTakip</title>
+  <style>
+    body { margin: 0; padding: 0; background: #FAF8F5; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; background: #FAF8F5;
+      transition: opacity 0.4s ease; z-index: 100;
+    }
+    #splash.hidden { opacity: 0; pointer-events: none; }
+    #splash img { width: 112px; height: 112px; filter: drop-shadow(0 14px 28px rgba(15, 118, 110, 0.25)); }
+    #splash .name { font-size: 34px; font-weight: 800; color: #0F766E; margin-top: 22px; letter-spacing: -1px; }
+    #splash .name span { color: #14B8A6; }
+    #splash .tag { font-size: 12px; font-weight: 700; color: #7A7F8E; letter-spacing: 2px; margin-top: 8px; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="name">Tole<span>ra</span></div>
+    <div class="tag">İmmünoterapi takibi</div>
+  </div>
+  <script>
+    // Önceki derlemenin service worker ve önbelleğini temizle
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) { r.unregister(); });
+      });
+    }
+    if (window.caches && caches.keys) {
+      caches.keys().then(function (names) { names.forEach(function (n) { caches.delete(n); }); });
+    }
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      document.getElementById('splash')?.classList.add('hidden');
+      setTimeout(function () { document.getElementById('splash')?.remove(); }, 500);
+    });
+  </script>
+</body>
+</html>
